@@ -9,66 +9,144 @@ APP_BUNDLE="$BUILD_DIR/MarkLook.app"
 PREVIEW_APPEX="$APP_BUNDLE/Contents/PlugIns/MarkLookPreview.appex"
 THUMB_APPEX="$APP_BUNDLE/Contents/PlugIns/MarkLookThumbnail.appex"
 
-ARCH="$(uname -m)"
-TARGET_TRIPLE="${ARCH}-apple-macos14.0"
-SDK_PATH="$(xcrun --show-sdk-path --sdk macosx)"
-SIGN_IDENTITY="${SIGN_IDENTITY:-Apple Development: Michael Smolkin (9W5VT46WK4)}"
+VERSION="${MARKLOOK_VERSION:-1.0.0}"
+BUILD_NUM="${MARKLOOK_BUILD:-1}"
+UNIVERSAL="${UNIVERSAL:-1}"
+SKIP_SIGN="${SKIP_SIGN:-0}"
+CARGO_JOBS="${CARGO_BUILD_JOBS:-2}"
 
-echo "==> Building Rust core (release)"
-(cd "$CORE_DIR" && cargo build --release)
+SDK_PATH="$(xcrun --show-sdk-path --sdk macosx)"
+
+if [[ "$UNIVERSAL" == "1" ]]; then
+  ARCHS=(arm64 x86_64)
+else
+  ARCHS=("$(uname -m)")
+fi
+
+rust_target_for_arch() {
+  case "$1" in
+    arm64) echo "aarch64-apple-darwin" ;;
+    x86_64) echo "x86_64-apple-darwin" ;;
+    *) echo "Unsupported architecture: $1" >&2; exit 1 ;;
+  esac
+}
+
+if [[ ! -f "$MACOS_DIR/Resources/AppIcon.icns" ]]; then
+  echo "==> Generating AppIcon.icns"
+  swift "$MACOS_DIR/generate_icon.swift"
+  rm -f "$MACOS_DIR/Resources/AppIcon-preview-"*.png
+fi
+
+ENCODED_REMAP="$(printf '%s\x1f%s' "--remap-path-prefix=$HOME=/build" "--remap-path-prefix=$ROOT_DIR=/src")"
 
 echo "==> Preparing bundle directories"
-rm -rf "$APP_BUNDLE"
+rm -rf "$APP_BUNDLE" "$BUILD_DIR/slices"
 mkdir -p \
+  "$BUILD_DIR/slices" \
   "$APP_BUNDLE/Contents/MacOS" \
   "$APP_BUNDLE/Contents/Resources" \
   "$PREVIEW_APPEX/Contents/MacOS" \
-  "$THUMB_APPEX/Contents/MacOS"
+  "$PREVIEW_APPEX/Contents/Resources" \
+  "$THUMB_APPEX/Contents/MacOS" \
+  "$THUMB_APPEX/Contents/Resources"
 
 echo -n "APPL????" > "$APP_BUNDLE/Contents/PkgInfo"
 echo -n "XPC!????" > "$PREVIEW_APPEX/Contents/PkgInfo"
 echo -n "XPC!????" > "$THUMB_APPEX/Contents/PkgInfo"
 
-COMMON_SWIFT_FLAGS=(
-  -O
-  -target "$TARGET_TRIPLE"
-  -sdk "$SDK_PATH"
-  -import-objc-header "$CORE_DIR/include/marklook.h"
-  -L "$CORE_DIR/target/release"
-  -lmarklook_core
-)
+APP_SLICES=()
+PREVIEW_SLICES=()
+THUMB_SLICES=()
+CLI_SLICES=()
 
-echo "==> Compiling MarkLook host app"
-swiftc "${COMMON_SWIFT_FLAGS[@]}" \
-  -framework AppKit -framework SwiftUI -framework WebKit -framework Foundation \
-  "$MACOS_DIR/Shared/MarkLookBridge.swift" \
-  "$MACOS_DIR/App/MarkLookApp.swift" \
-  -o "$APP_BUNDLE/Contents/MacOS/MarkLook"
+for ARCH in "${ARCHS[@]}"; do
+  RUST_TARGET="$(rust_target_for_arch "$ARCH")"
+  SWIFT_TARGET="${ARCH}-apple-macos14.0"
 
-echo "==> Compiling MarkLookPreview.appex"
-swiftc "${COMMON_SWIFT_FLAGS[@]}" \
-  -parse-as-library \
-  -application-extension \
-  -framework AppKit -framework QuickLookUI -framework UniformTypeIdentifiers -framework Foundation \
-  -Xlinker -e -Xlinker _NSExtensionMain \
-  "$MACOS_DIR/Shared/MarkLookBridge.swift" \
-  "$MACOS_DIR/PreviewExtension/PreviewProvider.swift" \
-  -o "$PREVIEW_APPEX/Contents/MacOS/MarkLookPreview"
+  echo "==> Building Rust core ($RUST_TARGET, release)"
+  (
+    cd "$CORE_DIR"
+    MACOSX_DEPLOYMENT_TARGET=14.0 \
+    CARGO_ENCODED_RUSTFLAGS="$ENCODED_REMAP" \
+    cargo build --release --target "$RUST_TARGET" --jobs "$CARGO_JOBS"
+  )
 
-echo "==> Compiling MarkLookThumbnail.appex"
-swiftc "${COMMON_SWIFT_FLAGS[@]}" \
-  -parse-as-library \
-  -application-extension \
-  -framework AppKit -framework CoreGraphics -framework QuickLookThumbnailing -framework Foundation \
-  -Xlinker -e -Xlinker _NSExtensionMain \
-  "$MACOS_DIR/ThumbnailExtension/ThumbnailProvider.swift" \
-  -o "$THUMB_APPEX/Contents/MacOS/MarkLookThumbnail"
+  RUST_LIB_DIR="$CORE_DIR/target/$RUST_TARGET/release"
+  CLI_SLICE="$BUILD_DIR/slices/marklook-cli-$ARCH"
+  cp "$RUST_LIB_DIR/marklook-cli" "$CLI_SLICE"
+  strip -S -x "$CLI_SLICE"
+  CLI_SLICES+=("$CLI_SLICE")
 
-cp "$CORE_DIR/target/release/marklook-cli" "$APP_BUNDLE/Contents/Resources/marklook-cli"
-chmod +x "$APP_BUNDLE/Contents/Resources/marklook-cli"
+  COMMON_SWIFT_FLAGS=(
+    -O
+    -target "$SWIFT_TARGET"
+    -sdk "$SDK_PATH"
+    -import-objc-header "$CORE_DIR/include/marklook.h"
+    -L "$RUST_LIB_DIR"
+    -lmarklook_core
+  )
+
+  APP_SLICE="$BUILD_DIR/slices/MarkLook-$ARCH"
+  echo "==> Compiling MarkLook host app ($ARCH)"
+  swiftc "${COMMON_SWIFT_FLAGS[@]}" \
+    -framework AppKit -framework SwiftUI -framework WebKit -framework Foundation \
+    "$MACOS_DIR/Shared/MarkLookBridge.swift" \
+    "$MACOS_DIR/Shared/VersionPolicy.swift" \
+    "$MACOS_DIR/App/MarkLookApp.swift" \
+    -o "$APP_SLICE"
+  strip -S -x "$APP_SLICE"
+  APP_SLICES+=("$APP_SLICE")
+
+  PREVIEW_SLICE="$BUILD_DIR/slices/MarkLookPreview-$ARCH"
+  echo "==> Compiling MarkLookPreview.appex ($ARCH)"
+  swiftc "${COMMON_SWIFT_FLAGS[@]}" \
+    -parse-as-library \
+    -application-extension \
+    -framework AppKit -framework QuickLookUI -framework UniformTypeIdentifiers -framework Foundation \
+    -Xlinker -e -Xlinker _NSExtensionMain \
+    "$MACOS_DIR/Shared/MarkLookBridge.swift" \
+    "$MACOS_DIR/PreviewExtension/PreviewProvider.swift" \
+    -o "$PREVIEW_SLICE"
+  strip -S -x "$PREVIEW_SLICE"
+  PREVIEW_SLICES+=("$PREVIEW_SLICE")
+
+  THUMB_SLICE="$BUILD_DIR/slices/MarkLookThumbnail-$ARCH"
+  echo "==> Compiling MarkLookThumbnail.appex ($ARCH)"
+  swiftc "${COMMON_SWIFT_FLAGS[@]}" \
+    -parse-as-library \
+    -application-extension \
+    -framework AppKit -framework CoreGraphics -framework QuickLookThumbnailing -framework Foundation \
+    -Xlinker -e -Xlinker _NSExtensionMain \
+    "$MACOS_DIR/ThumbnailExtension/ThumbnailProvider.swift" \
+    -o "$THUMB_SLICE"
+  strip -S -x "$THUMB_SLICE"
+  THUMB_SLICES+=("$THUMB_SLICE")
+done
+
+assemble_binary() {
+  local out="$1"
+  shift
+  if [[ $# -gt 1 ]]; then
+    lipo -create "$@" -output "$out"
+  else
+    cp "$1" "$out"
+  fi
+  chmod +x "$out"
+}
+
+echo "==> Assembling bundle binaries"
+assemble_binary "$APP_BUNDLE/Contents/MacOS/MarkLook" "${APP_SLICES[@]}"
+assemble_binary "$PREVIEW_APPEX/Contents/MacOS/MarkLookPreview" "${PREVIEW_SLICES[@]}"
+assemble_binary "$THUMB_APPEX/Contents/MacOS/MarkLookThumbnail" "${THUMB_SLICES[@]}"
+assemble_binary "$APP_BUNDLE/Contents/Resources/marklook-cli" "${CLI_SLICES[@]}"
+rm -rf "$BUILD_DIR/slices"
+
+cp "$MACOS_DIR/Resources/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
+cp "$MACOS_DIR/Resources/AppIcon.icns" "$PREVIEW_APPEX/Contents/Resources/AppIcon.icns"
+cp "$MACOS_DIR/Resources/AppIcon.icns" "$THUMB_APPEX/Contents/Resources/AppIcon.icns"
 
 echo "==> Writing Info.plist files"
-cat > "$APP_BUNDLE/Contents/Info.plist" <<'PLIST'
+cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -77,6 +155,8 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<'PLIST'
   <string>en</string>
   <key>CFBundleExecutable</key>
   <string>MarkLook</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
   <key>CFBundleIdentifier</key>
   <string>org.smolkin.marklook</string>
   <key>CFBundleInfoDictionaryVersion</key>
@@ -88,15 +168,17 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<'PLIST'
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>1.0.0</string>
+  <string>${VERSION}</string>
   <key>CFBundleVersion</key>
-  <string>1</string>
+  <string>${BUILD_NUM}</string>
   <key>LSApplicationCategoryType</key>
   <string>public.app-category.developer-tools</string>
   <key>LSMinimumSystemVersion</key>
   <string>14.0</string>
+  <key>LSMultipleInstancesProhibited</key>
+  <true/>
   <key>NSHumanReadableCopyright</key>
-  <string>Copyright © 2026 SmolkApps. All rights reserved.</string>
+  <string>Copyright © 2025 Smolk Apps. All rights reserved.</string>
   <key>NSHighResolutionCapable</key>
   <true/>
 </dict>
@@ -124,6 +206,8 @@ cat > "$PREVIEW_APPEX/Contents/Info.plist" <<PLIST
   <string>MarkLook Preview</string>
   <key>CFBundleExecutable</key>
   <string>MarkLookPreview</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
   <key>CFBundleIdentifier</key>
   <string>org.smolkin.marklook.preview</string>
   <key>CFBundleInfoDictionaryVersion</key>
@@ -133,11 +217,13 @@ cat > "$PREVIEW_APPEX/Contents/Info.plist" <<PLIST
   <key>CFBundlePackageType</key>
   <string>XPC!</string>
   <key>CFBundleShortVersionString</key>
-  <string>1.0.0</string>
+  <string>${VERSION}</string>
   <key>CFBundleVersion</key>
-  <string>1</string>
+  <string>${BUILD_NUM}</string>
   <key>LSMinimumSystemVersion</key>
   <string>14.0</string>
+  <key>NSHumanReadableCopyright</key>
+  <string>Copyright © 2025 Smolk Apps. All rights reserved.</string>
   <key>NSExtension</key>
   <dict>
     <key>NSExtensionAttributes</key>
@@ -169,6 +255,8 @@ cat > "$THUMB_APPEX/Contents/Info.plist" <<PLIST
   <string>MarkLook Thumbnail</string>
   <key>CFBundleExecutable</key>
   <string>MarkLookThumbnail</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
   <key>CFBundleIdentifier</key>
   <string>org.smolkin.marklook.thumbnail</string>
   <key>CFBundleInfoDictionaryVersion</key>
@@ -178,11 +266,13 @@ cat > "$THUMB_APPEX/Contents/Info.plist" <<PLIST
   <key>CFBundlePackageType</key>
   <string>XPC!</string>
   <key>CFBundleShortVersionString</key>
-  <string>1.0.0</string>
+  <string>${VERSION}</string>
   <key>CFBundleVersion</key>
-  <string>1</string>
+  <string>${BUILD_NUM}</string>
   <key>LSMinimumSystemVersion</key>
   <string>14.0</string>
+  <key>NSHumanReadableCopyright</key>
+  <string>Copyright © 2025 Smolk Apps. All rights reserved.</string>
   <key>NSExtension</key>
   <dict>
     <key>NSExtensionAttributes</key>
@@ -203,13 +293,14 @@ $SUPPORTED_UTIS
 </plist>
 PLIST
 
-echo "==> Writing entitlements & signing ($SIGN_IDENTITY)"
 cat > "$BUILD_DIR/app.entitlements" <<'ENT'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
   <key>com.apple.security.app-sandbox</key>
+  <true/>
+  <key>com.apple.security.network.client</key>
   <true/>
   <key>com.apple.security.application-groups</key>
   <array>
@@ -236,11 +327,37 @@ cat > "$BUILD_DIR/ext.entitlements" <<'ENT'
 </plist>
 ENT
 
-codesign --force --options runtime --sign "$SIGN_IDENTITY" "$APP_BUNDLE/Contents/Resources/marklook-cli"
-codesign --force --options runtime --entitlements "$BUILD_DIR/ext.entitlements" --sign "$SIGN_IDENTITY" "$PREVIEW_APPEX"
-codesign --force --options runtime --entitlements "$BUILD_DIR/ext.entitlements" --sign "$SIGN_IDENTITY" "$THUMB_APPEX"
-codesign --force --options runtime --entitlements "$BUILD_DIR/app.entitlements" --sign "$SIGN_IDENTITY" "$APP_BUNDLE"
-codesign --verify --deep --strict "$APP_BUNDLE"
+if [[ "$SKIP_SIGN" == "1" ]]; then
+  echo "==> Skipping codesign (SKIP_SIGN=1)"
+else
+  if [[ -z "${SIGN_IDENTITY:-}" ]]; then
+    SIGN_IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | sed -n 's/.*"\(Developer ID Application:[^"]*\)".*/\1/p' | head -n1)"
+  fi
+  if [[ -z "${SIGN_IDENTITY:-}" ]]; then
+    SIGN_IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | sed -n 's/.*"\(Apple Development:[^"]*\)".*/\1/p' | head -n1)"
+  fi
+  SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 
-echo "==> Built successfully:"
-du -sh "$APP_BUNDLE" "$PREVIEW_APPEX" "$THUMB_APPEX"
+  SIGN_FLAGS=(--force)
+  if [[ "$SIGN_IDENTITY" != "-" ]]; then
+    SIGN_FLAGS+=(--options runtime)
+    if [[ "$SIGN_IDENTITY" == *"Developer ID"* || "$SIGN_IDENTITY" =~ ^[0-9A-Fa-f]{40}$ ]]; then
+      SIGN_FLAGS+=(--timestamp)
+    fi
+  fi
+
+  echo "==> Signing bundle inside-out ($SIGN_IDENTITY)"
+  codesign "${SIGN_FLAGS[@]}" --sign "$SIGN_IDENTITY" "$APP_BUNDLE/Contents/Resources/marklook-cli"
+  codesign "${SIGN_FLAGS[@]}" --entitlements "$BUILD_DIR/ext.entitlements" --sign "$SIGN_IDENTITY" "$PREVIEW_APPEX"
+  codesign "${SIGN_FLAGS[@]}" --entitlements "$BUILD_DIR/ext.entitlements" --sign "$SIGN_IDENTITY" "$THUMB_APPEX"
+  codesign "${SIGN_FLAGS[@]}" --entitlements "$BUILD_DIR/app.entitlements" --sign "$SIGN_IDENTITY" "$APP_BUNDLE"
+  codesign --verify --deep --strict "$APP_BUNDLE"
+fi
+
+echo "==> Verifying architectures & bundle sizes:"
+lipo -info \
+  "$APP_BUNDLE/Contents/MacOS/MarkLook" \
+  "$PREVIEW_APPEX/Contents/MacOS/MarkLookPreview" \
+  "$THUMB_APPEX/Contents/MacOS/MarkLookThumbnail" \
+  "$APP_BUNDLE/Contents/Resources/marklook-cli"
+du -sh "$APP_BUNDLE" "$PREVIEW_APPEX" "$THUMB_APPEX" "$APP_BUNDLE/Contents/Resources/marklook-cli"

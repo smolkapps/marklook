@@ -1,0 +1,136 @@
+import Foundation
+
+public struct MarkLookVersionPolicy: Codable, Equatable {
+    public var app_id: String?
+    public var min_supported_version: String
+    public var latest_version: String
+    public var blocked_versions: [String]?
+    public var maintenance_mode: Bool?
+    public var store_url_fallback: String?
+    public var maintenance_title: String?
+    public var maintenance_message: String?
+    public var hard_update_title: String?
+    public var hard_update_message: String?
+    public var i18n: [String: [String: String]]?
+}
+
+public enum MarkLookVersionEvaluation: Equatable {
+    case allowed(softUpdateVersion: String?, downloadURL: URL)
+    case blocked(title: String, message: String, downloadURL: URL, isMaintenance: Bool)
+}
+
+public enum MarkLookVersionChecker {
+    public static let currentVersion = "1.0.0"
+    public static let defaultPolicyURL = URL(string: "https://smolkapps.com/api/versions/marklook.json")!
+    public static let defaultDownloadURL = URL(string: "https://github.com/smolkapps/marklook/releases/latest")!
+
+    private static let promptedKey = "updateCheckPrompted"
+    private static let autoCheckKey = "autoCheckUpdates"
+
+    public static var hasPromptedForUpdateChecks: Bool {
+        let d = UserDefaults(suiteName: MarkLookSettings.suiteName) ?? .standard
+        return d.bool(forKey: promptedKey)
+    }
+
+    public static var autoCheckUpdates: Bool {
+        get {
+            let d = UserDefaults(suiteName: MarkLookSettings.suiteName) ?? .standard
+            return d.object(forKey: autoCheckKey) as? Bool ?? true
+        }
+        set {
+            let d = UserDefaults(suiteName: MarkLookSettings.suiteName) ?? .standard
+            d.set(newValue, forKey: autoCheckKey)
+            d.set(true, forKey: promptedKey)
+        }
+    }
+
+    public static func compareSemVer(_ lhs: String, _ rhs: String) -> Int {
+        let cleanL = lhs.split(separator: "-").first.map(String.init) ?? lhs
+        let cleanR = rhs.split(separator: "-").first.map(String.init) ?? rhs
+        let partsL = cleanL.split(separator: ".").map { Int($0) ?? 0 }
+        let partsR = cleanR.split(separator: ".").map { Int($0) ?? 0 }
+        let count = max(partsL.count, partsR.count)
+        for idx in 0..<count {
+            let a = idx < partsL.count ? partsL[idx] : 0
+            let b = idx < partsR.count ? partsR[idx] : 0
+            if a < b { return -1 }
+            if a > b { return 1 }
+        }
+        return 0
+    }
+
+    private static func localizedOverride(
+        policy: MarkLookVersionPolicy,
+        key: String,
+        preferredLocale: String?
+    ) -> String? {
+        if let map = policy.i18n, let tag = preferredLocale ?? Bundle.main.preferredLocalizations.first {
+            if let exact = map[tag]?[key], !exact.isEmpty {
+                return exact
+            }
+            let lang = String(tag.split(whereSeparator: { $0 == "-" || $0 == "_" }).first ?? Substring(tag))
+            if let base = map[lang]?[key], !base.isEmpty {
+                return base
+            }
+        }
+        return nil
+    }
+
+    public static func evaluate(
+        policy: MarkLookVersionPolicy,
+        installedVersion: String = currentVersion,
+        preferredLocale: String? = nil
+    ) -> MarkLookVersionEvaluation {
+        let targetURL = policy.store_url_fallback.flatMap(URL.init(string:)) ?? defaultDownloadURL
+
+        if policy.maintenance_mode == true {
+            let title = localizedOverride(policy: policy, key: "maintenance_title", preferredLocale: preferredLocale)
+                ?? policy.maintenance_title
+                ?? String(localized: "MarkLook Maintenance")
+            let msg = localizedOverride(policy: policy, key: "maintenance_message", preferredLocale: preferredLocale)
+                ?? policy.maintenance_message
+                ?? String(localized: "MarkLook update services are temporarily undergoing maintenance.")
+            return .blocked(title: title, message: msg, downloadURL: targetURL, isMaintenance: true)
+        }
+
+        let isBlockedVersion = (policy.blocked_versions ?? []).contains(installedVersion)
+        let isBelowMinimum = compareSemVer(installedVersion, policy.min_supported_version) < 0
+        if isBlockedVersion || isBelowMinimum {
+            let title = localizedOverride(policy: policy, key: "hard_update_title", preferredLocale: preferredLocale)
+                ?? policy.hard_update_title
+                ?? String(localized: "Update Required")
+            let msg = localizedOverride(policy: policy, key: "hard_update_message", preferredLocale: preferredLocale)
+                ?? policy.hard_update_message
+                ?? String(localized: "Please install the latest version of MarkLook to continue using the preferences app.")
+            return .blocked(title: title, message: msg, downloadURL: targetURL, isMaintenance: false)
+        }
+
+        if compareSemVer(installedVersion, policy.latest_version) < 0 {
+            return .allowed(softUpdateVersion: policy.latest_version, downloadURL: targetURL)
+        }
+        return .allowed(softUpdateVersion: nil, downloadURL: targetURL)
+    }
+
+    public static func checkRemote(
+        url: URL = defaultPolicyURL,
+        installedVersion: String = currentVersion
+    ) async -> MarkLookVersionEvaluation {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 3.0
+        cfg.timeoutIntervalForResource = 3.0
+        let session = URLSession(configuration: cfg)
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 3.0
+        do {
+            let (data, resp) = try await session.data(for: req)
+            if let http = resp as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+                return .allowed(softUpdateVersion: nil, downloadURL: defaultDownloadURL)
+            }
+            let decoded = try JSONDecoder().decode(MarkLookVersionPolicy.self, from: data)
+            return evaluate(policy: decoded, installedVersion: installedVersion)
+        } catch {
+            // Strict fail-open for local utilities
+            return .allowed(softUpdateVersion: nil, downloadURL: defaultDownloadURL)
+        }
+    }
+}
