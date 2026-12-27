@@ -1,0 +1,25 @@
+[package]
+name = "marklook-core"
+version = "1.0.0"
+edition = "2021"
+description = "Fast native Markdown-to-HTML renderer for MarkLook (macOS Quick Look)"
+license = "MIT"
+
+[lib]
+name = "marklook_core"
+crate-type = ["staticlib", "rlib"]
+
+[[bin]]
+name = "marklook-cli"
+path = "src/bin/marklook_cli.rs"
+
+[dependencies]
+pulldown-cmark = { version = "0.13", default-features = false, features = ["simd"] }
+latex2mathml = "0.2"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = "symbols"
+panic = "abort"

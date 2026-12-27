@@ -1,0 +1,10 @@
+.DS_Store
+/target
+/core/target
+/build
+*.xcarchive
+*.app
+*.dmg
+*.pkg
+.build/
+DerivedData/
