@@ -59,7 +59,7 @@
     <h2>1. Quick Look Extensions &amp; Bundled CLI (100% Offline)</h2>
     <p><code>MarkLookPreview.appex</code> and <code>MarkLookThumbnail.appex</code> run exclusively on your Mac inside macOS App Sandbox with zero network entitlements. Your Markdown documents, file paths, and rendered output are never transmitted, logged, or shared.</p>
     <p>The direct-download edition also includes a standalone command-line renderer (<code>marklook-cli</code>) signed with Hardened Runtime. It runs completely offline with zero network code and is not App Sandboxed so you can pass arbitrary local file paths from Terminal.</p>
-    <p>Every rendered HTML preview strips unsafe raw HTML tags, event handlers, and script URL schemes in Rust and carries a strict <code>Content-Security-Policy</code> header (<code>img-src data:</code>) that prevents Quick Look from executing scripts or loading remote images and tracking pixels.</p>
+    <p>Every rendered HTML preview strips unsafe raw HTML tags, event handlers, and script URL schemes in Rust and carries a strict embedded <code>&lt;meta http-equiv="Content-Security-Policy"&gt;</code> policy (<code>img-src data:</code>) that prevents Quick Look from executing scripts or loading remote images and tracking pixels.</p>
 
     <h2>2. Host Application Preferences &amp; Optional Version Check</h2>
     <p>Display preferences (theme, font size, frontmatter table, code line numbers, footer visibility) are stored locally in the macOS App Group container (<code>4R42A425CK.org.smolkin.marklook</code>) so Finder extensions read them locally.</p>

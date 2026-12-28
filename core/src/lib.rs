@@ -323,10 +323,12 @@ Do NOT tag hex colors #fff, #0969da, #1f2328, #ff00aa80, issue #42, URL https://
         let parens = format!("https://example.com/{}", ")".repeat(50_000));
         let lts = format!("{}>", "<".repeat(50_000));
         let amps = format!("<a title=\"{}\">x</a>", "&".repeat(50_000));
-        let md = format!("{parens}\n\n{lts}\n\n{amps}\n");
+        let rejected_urls = format!("{}#kept", "http://a,".repeat(4_000));
+        let md = format!("{parens}\n\n{lts}\n\n{amps}\n\n{rejected_urls}\n");
         let html = render_document(&md, RenderConfig::default());
         let elapsed = start.elapsed();
         assert!(html.contains("https://example.com/"));
+        assert!(html.contains("<span class=\"ml-tag\">#kept</span>"));
         assert!(
             elapsed.as_millis() < 1500,
             "Adversarial linear-time test took too long: {:?}",
@@ -336,16 +338,23 @@ Do NOT tag hex colors #fff, #0969da, #1f2328, #ff00aa80, issue #42, URL https://
 
     #[test]
     fn preserves_raw_html_entities_and_prevents_nested_anchors() {
-        let md = "<p>AT&amp;T &mdash; 1 &lt; 2 &amp; a & b &#8212; &#x2014;</p>\n\n[outer <a href=\"https://b.example\">inner</a>](https://a.example)\n\n<a href=\"https://a.example\">https://b.example</a>\n";
+        let md = "<p>AT&amp;T &mdash; 1 &lt; 2 &amp; a & b &#8212; &#x2014;</p>\n\n[outer <a href=\"https://b.example\">inner</a>](https://a.example)\n\n<a href=\"https://a.example\">https://b.example</a>\n\n<a href=\"https://outer.example\">[inner md](https://inner.example)</a>\n\n<a href=\"https://outer2.example\">[before</a> after](https://inner2.example)\n";
         let html = render_document(md, RenderConfig::default());
         assert!(html.contains("AT&amp;T &mdash; 1 &lt; 2 &amp; a &amp; b &#8212; &#x2014;"));
         assert!(!html.contains("&amp;amp;"));
         assert!(!html.contains("&amp;mdash;"));
-        // Outer link stays, nested raw <a> suppressed
+        // Outer Markdown link stays, nested raw <a> suppressed
         assert!(html.contains("<a href=\"https://a.example\">outer inner</a>"));
         // Bare URL inside raw <a> must not emit a nested <a>
         assert!(html.contains("<a href=\"https://a.example\">https://b.example</a>"));
         assert!(!html.contains("<a href=\"https://b.example\">"));
+        // Outer raw <a> stays, nested Markdown link suppressed (both open and close)
+        assert!(html.contains("<a href=\"https://outer.example\">inner md</a>"));
+        assert!(!html.contains("<a href=\"https://inner.example\">"));
+        assert!(!html.contains("<a href=\"https://inner2.example\">"));
+        // Balanced <a> / </a> counts across the entire document body
+        let body = html.split("<article").nth(1).unwrap();
+        assert_eq!(body.matches("<a ").count() + body.matches("<a>").count(), body.matches("</a>").count());
     }
 
     #[test]

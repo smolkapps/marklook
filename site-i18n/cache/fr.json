@@ -185,5 +185,12 @@
   "f1bdc40ca53ee9b4": "Date d'entrée en vigueur : 28 décembre 2026. MarkLook est publié par Smolk Apps.",
   "f55c0ffb244c3d69": "Télécharger le DMG universel (v1.1.1)",
   "f58499bd6bbb2d6b": "Supprime en Rust <code>&lt;script&gt;</code>, <code>&lt;style&gt;</code>, <code>&lt;iframe&gt;</code>, <code>&lt;svg&gt;</code>, les gestionnaires <code>on*=</code> et les schémas d'URL dangereux, tandis que la politique <code>Content-Security-Policy</code> intégrée (<code>default-src 'none'; img-src data:</code>) bloque les scripts et les pixels de suivi distants.",
-  "f75512c90afffa19": "2. Préférences de l'application hôte et vérification facultative de version"
+  "f75512c90afffa19": "2. Préférences de l'application hôte et vérification facultative de version",
+  "710e76b0aa519eb1": "2.6 ms",
+  "819adf6345ecfb0c": "<strong>22.4 MiB/s</strong>",
+  "b3d3bf8f6a85ebcf": "3.4 ms",
+  "9fe35ec959960ede": "<strong>34.3 MiB/s</strong>",
+  "fe28240921371144": "Télécharger le DMG universel (v1.1.2)",
+  "77d9be12c8814516": "Lorsqu’un module Quick Look Markdown non signé est mis à jour, les indicateurs de quarantaine de macOS annulent souvent l’enregistrement de son extension PlugInKit et le Finder revient au texte brut. MarkLook est distribué signé par Apple Developer ID et doublement notarisé afin d’éviter les réinitialisations de quarantaine Gatekeeper des binaires non signés.",
+  "0840e6bf04548b7b": "Chaque aperçu HTML généré supprime en Rust les balises HTML brutes non sécurisées, les gestionnaires d’événements et les schémas d’URL de scripts, et intègre une politique stricte <code>&lt;meta http-equiv=\"Content-Security-Policy\"&gt;</code> (<code>img-src data:</code>) qui empêche Quick Look d’exécuter des scripts ou de charger des images distantes et des pixels de suivi."
 }

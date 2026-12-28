@@ -124,6 +124,7 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
     let mut wikilink_label = String::new();
 
     let mut link_depth: usize = 0;
+    let mut md_link_emitted: Vec<bool> = Vec::new();
 
     // Buffered image alt state so inline formatting/code/highlights never break alt="..."
     let mut image_depth: usize = 0;
@@ -267,7 +268,11 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
                                 render_callout_open(kind_key, &title, &mut body);
                                 if !rest.is_empty() {
                                     body.push_str("<p>");
-                                    render_inline_text(rest, link_depth > 0, &mut body);
+                                    render_inline_text(
+                                        rest,
+                                        link_depth > 0 || sanitizer.in_anchor(),
+                                        &mut body,
+                                    );
                                     callout_deferred_para = false;
                                     skip_leading_callout_break = false;
                                 } else {
@@ -276,7 +281,11 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
                                 }
                             } else {
                                 body.push_str("<blockquote><p>");
-                                render_inline_text(&buf, link_depth > 0, &mut body);
+                                render_inline_text(
+                                    &buf,
+                                    link_depth > 0 || sanitizer.in_anchor(),
+                                    &mut body,
+                                );
                             }
                             continue;
                         } else {
@@ -292,7 +301,11 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
                                 render_callout_open(kind_key, &title, &mut body);
                                 if !rest.is_empty() {
                                     body.push_str("<p>");
-                                    render_inline_text(rest, link_depth > 0, &mut body);
+                                    render_inline_text(
+                                        rest,
+                                        link_depth > 0 || sanitizer.in_anchor(),
+                                        &mut body,
+                                    );
                                     callout_deferred_para = false;
                                     skip_leading_callout_break = false;
                                 } else {
@@ -301,7 +314,11 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
                                 }
                             } else {
                                 body.push_str("<blockquote><p>");
-                                render_inline_text(&buf, link_depth > 0, &mut body);
+                                render_inline_text(
+                                    &buf,
+                                    link_depth > 0 || sanitizer.in_anchor(),
+                                    &mut body,
+                                );
                             }
                             // Fall through to handle the triggering event (SoftBreak, End(Paragraph), etc.)
                         } else if matches!(&event, Event::End(TagEnd::Paragraph)) {
@@ -481,7 +498,11 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
                         in_wikilink = true;
                         wikilink_target = dest_url.to_string();
                         wikilink_label.clear();
+                    } else if link_depth > 0 || sanitizer.in_anchor() {
+                        // Suppress nested Markdown <a> when already inside a Markdown or raw HTML anchor.
+                        md_link_emitted.push(false);
                     } else {
+                        md_link_emitted.push(true);
                         link_depth += 1;
                         let effective_dest: std::borrow::Cow<'_, str> =
                             if matches!(link_type, pulldown_cmark::LinkType::Email)
@@ -562,8 +583,10 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
                 TagEnd::Strong => body.push_str("</strong>"),
                 TagEnd::Strikethrough => body.push_str("</del>"),
                 TagEnd::Link => {
-                    link_depth = link_depth.saturating_sub(1);
-                    body.push_str("</a>");
+                    if md_link_emitted.pop() == Some(true) {
+                        link_depth = link_depth.saturating_sub(1);
+                        body.push_str("</a>");
+                    }
                 }
                 TagEnd::Image => {}
                 TagEnd::HtmlBlock => {
@@ -675,27 +698,37 @@ fn render_urls_and_tags(text: &str, in_link: bool, out: &mut String) {
     let len = bytes.len();
     let mut i = 0;
     let mut plain_start = 0;
+    // Watermark for rejected bare-URL runs so non-matching http:// runs are never rescanned (O(N)).
+    let mut url_dead_until: usize = 0;
 
     while i < len {
         // 1. Bare URL autolink: http:// or https:// at a clean boundary
-        if bytes[i] == b'h'
+        if i >= url_dead_until
+            && bytes[i] == b'h'
             && (text[i..].starts_with("https://") || text[i..].starts_with("http://"))
             && is_url_boundary(text, i)
         {
-            if let Some((url_slice, end_idx)) = scan_bare_url(text, i) {
-                if let Some(safe_href) = sanitize_url(url_slice, false) {
-                    if plain_start < i {
-                        out.push_str(&escape_html_str(&text[plain_start..i]));
+            match scan_bare_url(text, i) {
+                BareUrlScan::Matched { url, end_idx } => {
+                    if let Some(safe_href) = sanitize_url(url, false) {
+                        if plain_start < i {
+                            out.push_str(&escape_html_str(&text[plain_start..i]));
+                        }
+                        let _ = write!(
+                            out,
+                            "<a href=\"{}\">{}</a>",
+                            escape_attr_str(&safe_href),
+                            escape_html_str(url)
+                        );
+                        i = end_idx;
+                        plain_start = i;
+                        continue;
+                    } else {
+                        url_dead_until = end_idx;
                     }
-                    let _ = write!(
-                        out,
-                        "<a href=\"{}\">{}</a>",
-                        escape_attr_str(&safe_href),
-                        escape_html_str(url_slice)
-                    );
-                    i = end_idx;
-                    plain_start = i;
-                    continue;
+                }
+                BareUrlScan::Rejected { raw_end } => {
+                    url_dead_until = raw_end;
                 }
             }
         }
@@ -736,7 +769,12 @@ fn is_url_boundary(text: &str, idx: usize) -> bool {
     }
 }
 
-fn scan_bare_url(text: &str, start: usize) -> Option<(&str, usize)> {
+enum BareUrlScan<'a> {
+    Matched { url: &'a str, end_idx: usize },
+    Rejected { raw_end: usize },
+}
+
+fn scan_bare_url(text: &str, start: usize) -> BareUrlScan<'_> {
     let rest = &text[start..];
     let mut end = 0;
     for ch in rest.chars() {
@@ -747,6 +785,7 @@ fn scan_bare_url(text: &str, start: usize) -> Option<(&str, usize)> {
         }
         end += ch.len_utf8();
     }
+    let raw_end = start + end;
     let mut candidate = &rest[..end];
     // Pre-count delimiter balances once so trimming stays strictly O(N).
     let mut paren_opens: usize = 0;
@@ -787,13 +826,16 @@ fn scan_bare_url(text: &str, start: usize) -> Option<(&str, usize)> {
     } else if candidate.starts_with("http://") {
         7
     } else {
-        return None;
+        return BareUrlScan::Rejected { raw_end };
     };
     let host_part = &candidate[scheme_len..];
     if host_part.is_empty() || !host_part.contains('.') {
-        return None;
+        return BareUrlScan::Rejected { raw_end };
     }
-    Some((candidate, start + candidate.len()))
+    BareUrlScan::Matched {
+        url: candidate,
+        end_idx: start + candidate.len(),
+    }
 }
 
 fn is_tag_boundary(text: &str, idx: usize) -> bool {

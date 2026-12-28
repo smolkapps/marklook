@@ -1,6 +1,6 @@
 [package]
 name = "marklook-core"
-version = "1.1.1"
+version = "1.1.2"
 edition = "2021"
 description = "Fast native Markdown-to-HTML renderer for MarkLook (macOS Quick Look)"
 license = "MIT"

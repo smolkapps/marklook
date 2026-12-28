@@ -185,5 +185,12 @@
   "f1bdc40ca53ee9b4": "発効日：2026年12月28日。MarkLook は Smolk Apps により公開されています。",
   "f55c0ffb244c3d69": "ユニバーサル DMG をダウンロード（v1.1.1）",
   "f58499bd6bbb2d6b": "Rust 側で <code>&lt;script&gt;</code>、<code>&lt;style&gt;</code>、<code>&lt;iframe&gt;</code>、<code>&lt;svg&gt;</code>、<code>on*=</code> ハンドラおよび危険な URL スキームを除去し、埋め込み <code>Content-Security-Policy</code>（<code>default-src 'none'; img-src data:</code>）でスクリプトと外部トラッキングピクセルを遮断します。",
-  "f75512c90afffa19": "2. ホストアプリの設定と任意のバージョン確認"
+  "f75512c90afffa19": "2. ホストアプリの設定と任意のバージョン確認",
+  "710e76b0aa519eb1": "2.6 ms",
+  "819adf6345ecfb0c": "<strong>22.4 MiB/s</strong>",
+  "b3d3bf8f6a85ebcf": "3.4 ms",
+  "9fe35ec959960ede": "<strong>34.3 MiB/s</strong>",
+  "fe28240921371144": "ユニバーサル DMG をダウンロード（v1.1.2）",
+  "77d9be12c8814516": "未署名の Markdown Quick Look プラグインが更新されると、macOS の検疫フラグによって PlugInKit 拡張機能の登録が解除され、Finder がプレーンテキスト表示に戻ることがよくあります。MarkLook は Apple Developer ID 署名と二重公証を施して配布されるため、更新時に未署名バイナリ特有の Gatekeeper 検疫リセットを回避できます。",
+  "0840e6bf04548b7b": "レンダリングされるすべての HTML プレビューは Rust 側で危険な生 HTML タグ、イベントハンドラ、スクリプト URL スキームを除去し、埋め込みの厳格な <code>&lt;meta http-equiv=\"Content-Security-Policy\"&gt;</code> ポリシー（<code>img-src data:</code>）を付与して、Quick Look でのスクリプト実行や外部画像・トラッキングピクセルの読み込みを防ぎます。"
 }

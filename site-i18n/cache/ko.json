@@ -185,5 +185,12 @@
   "f1bdc40ca53ee9b4": "시행일: 2026년 12월 28일. MarkLook은 Smolk Apps에서 배포합니다.",
   "f55c0ffb244c3d69": "유니버설 DMG 다운로드 (v1.1.1)",
   "f58499bd6bbb2d6b": "Rust에서 <code>&lt;script&gt;</code>, <code>&lt;style&gt;</code>, <code>&lt;iframe&gt;</code>, <code>&lt;svg&gt;</code>, <code>on*=</code> 핸들러 및 안전하지 않은 URL 스킴을 제거하며, 내장 <code>Content-Security-Policy</code>(<code>default-src 'none'; img-src data:</code>)가 스크립트와 원격 추적 픽셀을 차단합니다.",
-  "f75512c90afffa19": "2. 호스트 앱 환경설정 및 선택적 버전 확인"
+  "f75512c90afffa19": "2. 호스트 앱 환경설정 및 선택적 버전 확인",
+  "710e76b0aa519eb1": "2.6 ms",
+  "819adf6345ecfb0c": "<strong>22.4 MiB/s</strong>",
+  "b3d3bf8f6a85ebcf": "3.4 ms",
+  "9fe35ec959960ede": "<strong>34.3 MiB/s</strong>",
+  "fe28240921371144": "유니버설 DMG 다운로드 (v1.1.2)",
+  "77d9be12c8814516": "서명되지 않은 Markdown 훑어보기 플러그인이 업데이트되면 macOS 격리 플래그로 인해 PlugInKit 확장 등록이 해제되고 Finder가 일반 텍스트로 되돌아가는 경우가 많습니다. MarkLook은 Apple Developer ID 서명과 이중 공증을 거쳐 배포되므로 업데이트 시 미서명 바이너리의 Gatekeeper 격리 초기화를 피합니다.",
+  "0840e6bf04548b7b": "렌더링되는 모든 HTML 미리보기는 Rust에서 안전하지 않은 원시 HTML 태그, 이벤트 핸들러 및 스크립트 URL 스키마를 제거하고, 내장된 엄격한 <code>&lt;meta http-equiv=\"Content-Security-Policy\"&gt;</code> 정책(<code>img-src data:</code>)을 포함하여 훑어보기에서 스크립트 실행이나 원격 이미지 및 추적 픽셀 로드를 차단합니다."
 }

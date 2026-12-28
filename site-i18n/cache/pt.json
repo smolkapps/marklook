@@ -185,5 +185,12 @@
   "f1bdc40ca53ee9b4": "Data de vigência: 28 de dezembro de 2026. MarkLook é publicado pela Smolk Apps.",
   "f55c0ffb244c3d69": "Baixar DMG Universal (v1.1.1)",
   "f58499bd6bbb2d6b": "Remove em Rust <code>&lt;script&gt;</code>, <code>&lt;style&gt;</code>, <code>&lt;iframe&gt;</code>, <code>&lt;svg&gt;</code>, manipuladores <code>on*=</code> e esquemas de URL inseguros, enquanto a <code>Content-Security-Policy</code> incorporada (<code>default-src 'none'; img-src data:</code>) bloqueia scripts e pixels de rastreamento remotos.",
-  "f75512c90afffa19": "2. Preferências do aplicativo principal e verificação opcional de versão"
+  "f75512c90afffa19": "2. Preferências do aplicativo principal e verificação opcional de versão",
+  "710e76b0aa519eb1": "2.6 ms",
+  "819adf6345ecfb0c": "<strong>22.4 MiB/s</strong>",
+  "b3d3bf8f6a85ebcf": "3.4 ms",
+  "9fe35ec959960ede": "<strong>34.3 MiB/s</strong>",
+  "fe28240921371144": "Baixar DMG Universal (v1.1.2)",
+  "77d9be12c8814516": "Quando um plugin Quick Look de Markdown sem assinatura é atualizado, os sinalizadores de quarentena do macOS costumam cancelar o registro da extensão PlugInKit e o Finder volta ao texto simples. O MarkLook é distribuído assinado com Apple Developer ID e com dupla notarização para evitar redefinições de quarentena do Gatekeeper de binários sem assinatura.",
+  "0840e6bf04548b7b": "Cada pré-visualização HTML renderizada remove em Rust tags HTML brutas inseguras, manipuladores de eventos e esquemas de URL de script, e traz uma política incorporada estrita <code>&lt;meta http-equiv=\"Content-Security-Policy\"&gt;</code> (<code>img-src data:</code>) que impede o Quick Look de executar scripts ou carregar imagens remotas e pixels de rastreamento."
 }

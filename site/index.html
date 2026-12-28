@@ -46,15 +46,15 @@
         "applicationCategory": "DeveloperApplication",
         "license": "https://opensource.org/licenses/MIT",
         "url": "https://smolkapps.com/marklook/",
-        "downloadUrl": "https://github.com/smolkapps/marklook/releases/download/v1.1.1/MarkLook-1.1.1.dmg",
-        "softwareVersion": "1.1.1",
+        "downloadUrl": "https://github.com/smolkapps/marklook/releases/download/v1.1.2/MarkLook-1.1.2.dmg",
+        "softwareVersion": "1.1.2",
         "publisher": { "@type": "Organization", "name": "Smolk Apps", "url": "https://smolkapps.com/" },
         "offers": {
           "@type": "Offer",
           "price": "0",
           "priceCurrency": "USD",
           "availability": "https://schema.org/InStock",
-          "url": "https://github.com/smolkapps/marklook/releases/download/v1.1.1/MarkLook-1.1.1.dmg"
+          "url": "https://github.com/smolkapps/marklook/releases/download/v1.1.2/MarkLook-1.1.2.dmg"
         }
       },
       {
@@ -134,7 +134,7 @@
         <p class="lede">Native macOS Quick Look Preview and Finder Thumbnail extensions built in Rust and Swift. Renders GitHub Flavored Markdown, Obsidian vaults, syntax-highlighted code, and native HTML5 MathML completely offline with zero JavaScript.</p>
 
         <div class="actions">
-          <a class="button primary" href="https://github.com/smolkapps/marklook/releases/download/v1.1.1/MarkLook-1.1.1.dmg" data-ml-track="marklook-download-dmg">Download Universal DMG (v1.1.1)</a>
+          <a class="button primary" href="https://github.com/smolkapps/marklook/releases/download/v1.1.2/MarkLook-1.1.2.dmg" data-ml-track="marklook-download-dmg">Download Universal DMG (v1.1.2)</a>
           <a class="button" href="https://github.com/smolkapps/marklook" data-ml-track="marklook-view-github">Source on GitHub</a>
           <button class="button" type="button" data-share data-copied="Copied" data-shared-msg="Shared." data-copied-msg="Link copied to clipboard." hidden>Share</button>
         </div>
@@ -148,7 +148,7 @@
           Free &amp; MIT licensed &middot; macOS 14.0+ Universal (Apple Silicon &amp; Intel) &middot; Apple Developer ID signed &amp; double-notarized &middot; App Sandbox extensions &middot; 100% offline Quick Look &amp; Thumbnails. <a href="/marklook/support/#verify">Verify SHA-256 &amp; signature</a>.
         </p>
         <p class="facts-line" data-no-i18n id="release-checksum-line" dir="ltr">
-          v1.1.1 DMG: <code>MarkLook-1.1.1.dmg</code> (<span id="dmg-size">3.5 MiB &middot; 3,688,853 bytes</span>) &middot; SHA-256: <code id="dmg-sha256">c73cdb10a017dfd07124c011a15bffdacf191c7609b821a4999ef2d227571b4e</code>
+          v1.1.2 DMG: <code>MarkLook-1.1.2.dmg</code> (<span id="dmg-size">3.5 MiB &middot; 3,689,086 bytes</span>) &middot; SHA-256: <code id="dmg-sha256">6e51de3ee9408d629b4fd557d731d661835fc017444c54dbf7b86a5ecd3bbd7c</code>
         </p>
         <p class="share-status" role="status" aria-live="polite" data-share-status></p>
       </div>
@@ -243,7 +243,7 @@
             <tr>
               <td>Small note</td>
               <td class="num">34 B</td>
-              <td class="num">2.5 ms</td>
+              <td class="num">2.3 ms</td>
               <td class="num">2.2 ms</td>
               <td class="num">&mdash;</td>
             </tr>
@@ -251,22 +251,22 @@
               <td>Feature probe (frontmatter, callouts, MathML, code, table)</td>
               <td class="num">918 B</td>
               <td class="num">2.4 ms</td>
-              <td class="num">2.0 ms</td>
+              <td class="num">2.2 ms</td>
               <td class="num">&mdash;</td>
             </tr>
             <tr>
               <td>Large spec (400 code blocks)</td>
               <td class="num">67,889 B</td>
-              <td class="num">3.0 ms</td>
               <td class="num">2.9 ms</td>
-              <td class="num"><strong>21.7 MiB/s</strong></td>
+              <td class="num">2.6 ms</td>
+              <td class="num"><strong>22.4 MiB/s</strong></td>
             </tr>
             <tr>
               <td>Extra-large spec (800 code blocks)</td>
               <td class="num">123,503 B</td>
-              <td class="num">3.5 ms</td>
+              <td class="num">3.4 ms</td>
               <td class="num">3.3 ms</td>
-              <td class="num"><strong>34.0 MiB/s</strong></td>
+              <td class="num"><strong>34.3 MiB/s</strong></td>
             </tr>
             <tr>
               <td>Signed Universal app bundle (<code>arm64</code> + <code>x86_64</code>)</td>
@@ -310,7 +310,7 @@
 
         <article class="qa-block">
           <h3>Fixing plain-text Markdown Quick Look on macOS</h3>
-          <p>When an unsigned Markdown Quick Look plugin updates, macOS quarantine flags often unregister its PlugInKit extension and revert Finder to raw plain text. MarkLook ships Apple Developer ID signed and double-notarized so updates stay registered.</p>
+          <p>When an unsigned Markdown Quick Look plugin updates, macOS quarantine flags often unregister its PlugInKit extension and revert Finder to raw plain text. MarkLook ships Apple Developer ID signed and double-notarized so updates avoid unsigned-binary Gatekeeper quarantine resets.</p>
           <p>If another plugin still owns <code>.md</code>, adjust extension priority in <strong>System Settings &rarr; General &rarr; Login Items &amp; Extensions &rarr; Quick Look</strong>. <a href="/marklook/support/#priority">Troubleshooting steps <span class="ix" aria-hidden="true">&rarr;</span></a></p>
         </article>
 

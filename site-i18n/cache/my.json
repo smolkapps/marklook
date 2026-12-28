@@ -185,5 +185,12 @@
   "f1bdc40ca53ee9b4": "အကျုံးဝင်သည့်နေ့စွဲ- ၂၀၂၆ ခုနှစ် ဒီဇင်ဘာ ၂၈ ရက်။ MarkLook ကို Smolk Apps မှ ထုတ်ဝေသည်။",
   "f55c0ffb244c3d69": "Universal DMG ဒေါင်းလုဒ်လုပ်ရန် (v1.1.1)",
   "f58499bd6bbb2d6b": "Rust တွင် <code>&lt;script&gt;</code>၊ <code>&lt;style&gt;</code>၊ <code>&lt;iframe&gt;</code>၊ <code>&lt;svg&gt;</code>၊ <code>on*=</code> handler များနှင့် မလုံခြုံသော URL scheme များကို ဖယ်ရှားပြီး ထည့်သွင်းထားသော <code>Content-Security-Policy</code> (<code>default-src 'none'; img-src data:</code>) သည် script များနှင့် အဝေးမှ ခြေရာခံ pixel များကို ပိတ်ဆို့သည်။",
-  "f75512c90afffa19": "၂။ အဓိကအက်ပ် စိတ်ကြိုက်ရွေးချယ်မှုများနှင့် ရွေးချယ်နိုင်သော ဗားရှင်းစစ်ဆေးမှု"
+  "f75512c90afffa19": "၂။ အဓိကအက်ပ် စိတ်ကြိုက်ရွေးချယ်မှုများနှင့် ရွေးချယ်နိုင်သော ဗားရှင်းစစ်ဆေးမှု",
+  "710e76b0aa519eb1": "2.6 ms",
+  "819adf6345ecfb0c": "<strong>22.4 MiB/s</strong>",
+  "b3d3bf8f6a85ebcf": "3.4 ms",
+  "9fe35ec959960ede": "<strong>34.3 MiB/s</strong>",
+  "fe28240921371144": "Universal DMG ဒေါင်းလုဒ်လုပ်ရန် (v1.1.2)",
+  "77d9be12c8814516": "လက်မှတ်မထိုးထားသော Markdown Quick Look plugin ကို အပ်ဒိတ်လုပ်သည့်အခါ macOS quarantine flag များကြောင့် PlugInKit extension မှတ်ပုံတင်မှု ပျက်ပြယ်ပြီး Finder သည် ရိုးရိုးစာသားအဖြစ် ပြန်ပြတတ်သည်။ MarkLook ကို Apple Developer ID လက်မှတ်ထိုးပြီး နှစ်ထပ် notarize လုပ်ထားသောကြောင့် အပ်ဒိတ်များသည် လက်မှတ်မဲ့ binary များ၏ Gatekeeper quarantine ပြန်လည်သတ်မှတ်မှုကို ရှောင်ရှားနိုင်သည်။",
+  "0840e6bf04548b7b": "HTML အကြိုကြည့်ရှုမှုတိုင်းသည် Rust တွင် မလုံခြုံသော HTML tag များ၊ event handler များနှင့် script URL scheme များကို ဖယ်ရှားပေးပြီး Quick Look တွင် script လုပ်ဆောင်ခြင်း သို့မဟုတ် အဝေးပုံများနှင့် tracking pixel များ တင်ခြင်းကို တားဆီးသည့် တင်းကျပ်သော <code>&lt;meta http-equiv=\"Content-Security-Policy\"&gt;</code> မူဝါဒ (<code>img-src data:</code>) ကို ထည့်သွင်းထားသည်။"
 }

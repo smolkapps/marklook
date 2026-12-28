@@ -14,13 +14,16 @@ class PreviewProvider: QLPreviewProvider, QLPreviewingController {
         if data.count <= maxPreviewBytes {
             return data
         }
+        let nextByte = data[maxPreviewBytes]
         data = data.prefix(maxPreviewBytes)
-        // Trim any partial multi-byte UTF-8 sequence at the cut boundary.
-        while !data.isEmpty, (data.last! & 0xC0) == 0x80 {
-            data.removeLast()
-        }
-        if let last = data.last, last >= 0xC0 {
-            data.removeLast()
+        // Trim only if the cut split a multi-byte UTF-8 sequence (i.e., the next byte is a continuation byte 10xxxxxx).
+        if (nextByte & 0xC0) == 0x80 {
+            while !data.isEmpty, (data.last! & 0xC0) == 0x80 {
+                data.removeLast()
+            }
+            if let last = data.last, last >= 0xC0 {
+                data.removeLast()
+            }
         }
         let notice = "\n\n---\n\n*Preview truncated at 2 MB for Quick Look performance. Open the file in your editor to view the full document.*\n"
         data.append(Data(notice.utf8))

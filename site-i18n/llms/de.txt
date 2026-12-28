@@ -6,24 +6,24 @@
 - Support & Einrichtungsanleitung: https://smolkapps.com/marklook/de/support/
 - Datenschutz: https://smolkapps.com/marklook/de/privacy/
 - Quellcode (MIT): https://github.com/smolkapps/marklook
-- Aktuelles Release: https://github.com/smolkapps/marklook/releases/tag/v1.1.1
-- Direktdownload (notarisiertes Universal-DMG): https://github.com/smolkapps/marklook/releases/download/v1.1.1/MarkLook-1.1.1.dmg
-- SHA-256 (v1.1.1 DMG, 3,688,853 bytes / 3.5 MiB): `c73cdb10a017dfd07124c011a15bffdacf191c7609b821a4999ef2d227571b4e`
+- Aktuelles Release: https://github.com/smolkapps/marklook/releases/tag/v1.1.2
+- Direktdownload (notarisiertes Universal-DMG): https://github.com/smolkapps/marklook/releases/download/v1.1.2/MarkLook-1.1.2.dmg
+- SHA-256 (v1.1.2 DMG, 3,689,086 bytes / 3.5 MiB): `6e51de3ee9408d629b4fd557d731d661835fc017444c54dbf7b86a5ecd3bbd7c`
 - Homebrew Cask: `brew install --cask smolkapps/tap/marklook`
 - Versionsrichtlinie (JSON): https://smolkapps.com/api/versions/marklook.json
 
-## Zentrale Fakten (v1.1.1)
+## Zentrale Fakten (v1.1.2)
 - Plattform: macOS 14.0 Sonoma oder neuer (Universal `arm64` Apple Silicon + `x86_64` Intel).
 - Preis & Lizenz: Kostenlos, Open Source (MIT-Lizenz). Optionale Unterstützung unter https://ko-fi.com/msmolkin.
-- Verteilung & Sicherheit: Mit Apple Developer ID signiert (`4R42A425CK`), doppelt notarisiert (`.app` und `.dmg`), App-Sandbox-konform.
+- Verteilung & Sicherheit: Mit Apple Developer ID signiert (`4R42A425CK`), doppelt notarisiert (`.app` und `.dmg`), Host-App und Quick-Look-Erweiterungen in der App Sandbox, eigenständiges Offline-CLI (`marklook-cli`) mit Hardened Runtime (nicht in der App Sandbox).
 - Architektur: Rust-Kern (`pulldown-cmark` 0.13, `latex2mathml`, Single-Pass-Syntaxhighlighter, Allowlist-HTML-Sanitizer + strikte CSP) kombiniert mit nativem Swift (`QLPreviewProvider`, `QLThumbnailProvider` und `MarkLook.app`). Keine JavaScript-Laufzeitumgebung.
 - Unterstützte Dateiendungen: `.md`, `.markdown`, `.mdown`, `.mkd`, `.mkdn`, `.mdx`, `.rmd`, `.qmd`, `.mdc`.
 - Markdown- & Obsidian-Unterstützung: GitHub-Flavored-Markdown-Tabellen, Aufgabenlisten, Fußnoten, Autolinks, YAML-Frontmatter-Tabelle, Obsidian-`[[Wikilinks]]`, `[[Page|Alias]]`, `==highlights==`, `#tags`, GitHub Alerts & verschachtelte Obsidian-Callouts (`[!NOTE]`, `[!TIP]`, `[!BUG]` usw.) sowie natives HTML5-MathML (`$...$` und `$$...$$`).
 - Themes: Drei Zero-JS-Themes (System / GitHub, Warm Paper, High Contrast) mit automatischem Hell- und Dunkelmodus.
 - Sicherheit & Offline-Datenschutz: Die Erweiterungen für Übersicht-Vorschau und Finder-Miniaturen senden keinerlei Netzwerkanfragen. Rohes HTML wird durch einen Allowlist-Sanitizer gefiltert und unter einer strikten Content-Security-Policy (`default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none';`) gerendert.
 - Reproduzierbare Benchmarks (Apple M5 Max, macOS 27.0, `./scripts/benchmark.sh`, 10 Durchläufe + 1 Aufwärmlauf, signiertes Universal-`marklook-cli`):
-  - Kurze Notiz (34 B): 2.5 ms Median (2.2 ms Min.)
-  - Feature-Test (918 B): 2.0 ms Median (2.0 ms Min.)
-  - Große Spezifikation (67,889 B, 400 Codeblöcke): 3.0 ms Median (2.9 ms Min., 21.7 MiB/s)
-  - Sehr große Spezifikation (123,503 B, 800 Codeblöcke): 3.5 ms Median (3.3 ms Min., 34.0 MiB/s)
-  - Signiertes Universal-App-Paket: 10.2 MiB auf der Festplatte (3.5 MiB / 3,688,853-Byte-DMG); Vorschau-Erweiterung: 3.82 MiB; Finder-Miniatur-Erweiterung: 632 KB; Universal-CLI: 1.56 MiB (1,631,344 Bytes).
+  - Kurze Notiz (34 B): 2.3 ms Median (2.2 ms Min.)
+  - Feature-Test (918 B): 2.4 ms Median (2.2 ms Min.)
+  - Große Spezifikation (67,889 B, 400 Codeblöcke): 2.9 ms Median (2.6 ms Min., 22.4 MiB/s)
+  - Sehr große Spezifikation (123,503 B, 800 Codeblöcke): 3.4 ms Median (3.3 ms Min., 34.3 MiB/s)
+  - Signiertes Universal-App-Paket: 10.2 MiB auf der Festplatte (3.5 MiB / 3,689,086-Byte-DMG); Vorschau-Erweiterung: 3.82 MiB; Finder-Miniatur-Erweiterung: 632 KB; Universal-CLI: 1.56 MiB (1,631,344 Bytes).

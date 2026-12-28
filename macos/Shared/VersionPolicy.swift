@@ -22,7 +22,7 @@ public enum MarkLookVersionEvaluation: Equatable {
 public enum MarkLookVersionChecker {
     public static let expectedAppId = "marklook"
     public static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.1"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.2"
     }
     public static let defaultPolicyURL = URL(string: "https://smolkapps.com/api/versions/marklook.json")!
     public static let defaultDownloadURL = URL(string: "https://github.com/smolkapps/marklook/releases/latest")!
@@ -96,15 +96,14 @@ public enum MarkLookVersionChecker {
         return nil
     }
 
-    /// Evaluates a decoded policy. Returns `nil` if `app_id` explicitly belongs to a different app.
+    /// Evaluates a decoded policy. Returns `nil` unless `app_id` explicitly matches `"marklook"`.
     public static func evaluate(
         policy: MarkLookVersionPolicy,
         installedVersion: String = currentVersion,
         preferredLocale: String? = nil
     ) -> MarkLookVersionEvaluation? {
-        if let appId = policy.app_id?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
-           !appId.isEmpty,
-           appId != expectedAppId {
+        guard let appId = policy.app_id?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+              appId == expectedAppId else {
             return nil
         }
 

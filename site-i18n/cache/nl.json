@@ -185,5 +185,12 @@
   "f1bdc40ca53ee9b4": "Ingangsdatum: 28 december 2026. MarkLook wordt uitgegeven door Smolk Apps.",
   "f55c0ffb244c3d69": "Universele DMG downloaden (v1.1.1)",
   "f58499bd6bbb2d6b": "Verwijdert in Rust <code>&lt;script&gt;</code>, <code>&lt;style&gt;</code>, <code>&lt;iframe&gt;</code>, <code>&lt;svg&gt;</code>, <code>on*=</code>-handlers en onveilige URL-schema's, terwijl het ingebouwde <code>Content-Security-Policy</code> (<code>default-src 'none'; img-src data:</code>) scripts en externe trackingpixels blokkeert.",
-  "f75512c90afffa19": "2. Voorkeuren van de host-app &amp; optionele versiecontrole"
+  "f75512c90afffa19": "2. Voorkeuren van de host-app &amp; optionele versiecontrole",
+  "710e76b0aa519eb1": "2.6 ms",
+  "819adf6345ecfb0c": "<strong>22.4 MiB/s</strong>",
+  "b3d3bf8f6a85ebcf": "3.4 ms",
+  "9fe35ec959960ede": "<strong>34.3 MiB/s</strong>",
+  "fe28240921371144": "Universele DMG downloaden (v1.1.2)",
+  "77d9be12c8814516": "Wanneer een niet-ondertekende Markdown Quick Look-plug-in wordt bijgewerkt, heffen macOS-quarantainevlaggen vaak de registratie van de PlugInKit-extensie op en keert Finder terug naar platte tekst. MarkLook wordt met Apple Developer ID ondertekend en dubbel genotariseerd geleverd, zodat updates Gatekeeper-quarantaineresets voor niet-ondertekende binaries vermijden.",
+  "0840e6bf04548b7b": "Elke gerenderde HTML-voorvertoning verwijdert onveilige ruwe HTML-tags, event-handlers en script-URL-schema’s in Rust en bevat een strikt ingesloten <code>&lt;meta http-equiv=\"Content-Security-Policy\"&gt;</code>-beleid (<code>img-src data:</code>) dat voorkomt dat Snelle weergave scripts uitvoert of externe afbeeldingen en trackingpixels laadt."
 }

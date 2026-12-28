@@ -185,5 +185,12 @@
   "f1bdc40ca53ee9b4": "生效日期：2026 年 12 月 28 日。MarkLook 由 Smolk Apps 發行。",
   "f55c0ffb244c3d69": "下載通用 DMG（v1.1.1）",
   "f58499bd6bbb2d6b": "在 Rust 中移除 <code>&lt;script&gt;</code>、<code>&lt;style&gt;</code>、<code>&lt;iframe&gt;</code>、<code>&lt;svg&gt;</code>、<code>on*=</code> 事件處理常式與不安全 URL 協定，並透過內嵌 <code>Content-Security-Policy</code>（<code>default-src 'none'; img-src data:</code>）封鎖指令碼與遠端追蹤像素。",
-  "f75512c90afffa19": "2. 主應用程式偏好設定與選用版本檢查"
+  "f75512c90afffa19": "2. 主應用程式偏好設定與選用版本檢查",
+  "710e76b0aa519eb1": "2.6 ms",
+  "819adf6345ecfb0c": "<strong>22.4 MiB/s</strong>",
+  "b3d3bf8f6a85ebcf": "3.4 ms",
+  "9fe35ec959960ede": "<strong>34.3 MiB/s</strong>",
+  "fe28240921371144": "下載通用 DMG（v1.1.2）",
+  "77d9be12c8814516": "當未簽署的 Markdown 快速查看外掛更新時，macOS 隔離標記常會取消其 PlugInKit 擴充功能註冊，使 Finder 退回純文字顯示。MarkLook 經 Apple Developer ID 簽署與雙重公證發布，可避免更新觸發未簽署二進位檔的 Gatekeeper 隔離重設。",
+  "0840e6bf04548b7b": "每個算繪後的 HTML 預覽都會在 Rust 中清除不安全的原始 HTML 標籤、事件處理常式與指令碼 URL 協定，並內嵌嚴格的 <code>&lt;meta http-equiv=\"Content-Security-Policy\"&gt;</code> 原則（<code>img-src data:</code>），防止快速查看執行指令碼或載入遠端圖片與追蹤像素。"
 }

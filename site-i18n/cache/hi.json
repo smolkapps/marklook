@@ -185,5 +185,12 @@
   "f1bdc40ca53ee9b4": "प्रभावी तिथि: 28 दिसंबर 2026। MarkLook, Smolk Apps द्वारा प्रकाशित है।",
   "f55c0ffb244c3d69": "यूनिवर्सल DMG डाउनलोड करें (v1.1.1)",
   "f58499bd6bbb2d6b": "Rust में <code>&lt;script&gt;</code>, <code>&lt;style&gt;</code>, <code>&lt;iframe&gt;</code>, <code>&lt;svg&gt;</code>, <code>on*=</code> हैंडलर और असुरक्षित URL स्कीम हटाता है, जबकि एम्बेडेड <code>Content-Security-Policy</code> (<code>default-src 'none'; img-src data:</code>) स्क्रिप्ट और रिमोट ट्रैकिंग पिक्सेल को ब्लॉक करती है।",
-  "f75512c90afffa19": "2. होस्ट ऐप प्राथमिकताएँ और वैकल्पिक संस्करण जाँच"
+  "f75512c90afffa19": "2. होस्ट ऐप प्राथमिकताएँ और वैकल्पिक संस्करण जाँच",
+  "710e76b0aa519eb1": "2.6 ms",
+  "819adf6345ecfb0c": "<strong>22.4 MiB/s</strong>",
+  "b3d3bf8f6a85ebcf": "3.4 ms",
+  "9fe35ec959960ede": "<strong>34.3 MiB/s</strong>",
+  "fe28240921371144": "यूनिवर्सल DMG डाउनलोड करें (v1.1.2)",
+  "77d9be12c8814516": "जब कोई अनसाइंड Markdown Quick Look प्लगइन अपडेट होता है, तो macOS क्वारंटाइन फ़्लैग अक्सर उसके PlugInKit एक्सटेंशन का पंजीकरण रद्द कर देते हैं और Finder फिर सादा टेक्स्ट दिखाने लगता है। MarkLook Apple Developer ID से हस्ताक्षरित और डबल-नोटराइज़्ड आता है ताकि अपडेट अनसाइंड बाइनरी के Gatekeeper क्वारंटाइन रीसेट से बच सकें।",
+  "0840e6bf04548b7b": "हर रेंडर किया गया HTML पूर्वावलोकन Rust में असुरक्षित कच्चे HTML टैग, इवेंट हैंडलर और स्क्रिप्ट URL स्कीम हटा देता है, और एक सख्त एम्बेडेड <code>&lt;meta http-equiv=\"Content-Security-Policy\"&gt;</code> नीति (<code>img-src data:</code>) शामिल करता है जो Quick Look को स्क्रिप्ट चलाने या रिमोट छवियाँ और ट्रैकिंग पिक्सेल लोड करने से रोकती है।"
 }
