@@ -358,7 +358,7 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
         if sanitizer.is_dropping() {
             match &event {
                 Event::Html(html) | Event::InlineHtml(html) => {
-                    sanitizer.sanitize_fragment(html, &mut body);
+                    sanitizer.sanitize_fragment_with_context(&html, link_depth > 0, &mut body);
                     continue;
                 }
                 Event::End(
@@ -369,7 +369,7 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
                     | TagEnd::BlockQuote(_)
                     | TagEnd::HtmlBlock,
                 ) => {
-                    sanitizer.reset_inline_drop();
+                    sanitizer.reset_inline_drop(&mut body);
                     // Fall through to close the Markdown block cleanly
                 }
                 Event::Text(_)
@@ -547,24 +547,28 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
             },
             Event::End(end) => match end {
                 TagEnd::Paragraph => {
-                    sanitizer.reset_inline_drop();
+                    sanitizer.reset_inline_drop(&mut body);
                     body.push_str("</p>\n");
                 }
                 TagEnd::Heading(level) => {
-                    sanitizer.reset_inline_drop();
+                    sanitizer.reset_inline_drop(&mut body);
                     let _ = writeln!(body, "</h{}>", heading_num(level));
                 }
                 TagEnd::BlockQuote(_) => {
+                    sanitizer.reset_inline_drop(&mut body);
                     bq_stack.pop();
                     body.push_str("</blockquote>\n");
                 }
                 TagEnd::List(false) => body.push_str("</ul>\n"),
                 TagEnd::List(true) => body.push_str("</ol>\n"),
                 TagEnd::Item => {
-                    sanitizer.reset_inline_drop();
+                    sanitizer.reset_inline_drop(&mut body);
                     body.push_str("</li>\n");
                 }
-                TagEnd::FootnoteDefinition => body.push_str("</div>\n"),
+                TagEnd::FootnoteDefinition => {
+                    sanitizer.reset_inline_drop(&mut body);
+                    body.push_str("</div>\n");
+                }
                 TagEnd::Table => body.push_str("</tbody></table></div>\n"),
                 TagEnd::TableHead => {
                     in_table_head = false;
@@ -572,7 +576,7 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
                 }
                 TagEnd::TableRow => body.push_str("</tr>\n"),
                 TagEnd::TableCell => {
-                    sanitizer.reset_inline_drop();
+                    sanitizer.reset_inline_drop(&mut body);
                     if in_table_head {
                         body.push_str("</th>");
                     } else {
@@ -590,12 +594,18 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
                 }
                 TagEnd::Image => {}
                 TagEnd::HtmlBlock => {
-                    sanitizer.reset_inline_drop();
+                    sanitizer.reset_inline_drop(&mut body);
                 }
                 TagEnd::CodeBlock | TagEnd::MetadataBlock(_) => {}
                 TagEnd::DefinitionList => body.push_str("</dl>\n"),
-                TagEnd::DefinitionListTitle => body.push_str("</dt>\n"),
-                TagEnd::DefinitionListDefinition => body.push_str("</dd>\n"),
+                TagEnd::DefinitionListTitle => {
+                    sanitizer.reset_inline_drop(&mut body);
+                    body.push_str("</dt>\n");
+                }
+                TagEnd::DefinitionListDefinition => {
+                    sanitizer.reset_inline_drop(&mut body);
+                    body.push_str("</dd>\n");
+                }
                 TagEnd::Superscript => body.push_str("</sup>"),
                 TagEnd::Subscript => body.push_str("</sub>"),
             },
@@ -613,12 +623,20 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
                 sanitizer.sanitize_fragment_with_context(&html, link_depth > 0, &mut body);
             }
             Event::FootnoteReference(name) => {
-                let _ = write!(
-                    body,
-                    "<sup class=\"ml-fn-ref\"><a href=\"#fn-{}\">[{}]</a></sup>",
-                    escape_attr_str(&name),
-                    escape_html_str(&name)
-                );
+                if link_depth > 0 || sanitizer.in_anchor() {
+                    let _ = write!(
+                        body,
+                        "<sup class=\"ml-fn-ref\">[{}]</sup>",
+                        escape_html_str(&name)
+                    );
+                } else {
+                    let _ = write!(
+                        body,
+                        "<sup class=\"ml-fn-ref\"><a href=\"#fn-{}\">[{}]</a></sup>",
+                        escape_attr_str(&name),
+                        escape_html_str(&name)
+                    );
+                }
             }
             Event::SoftBreak => body.push('\n'),
             Event::HardBreak => body.push_str("<br />\n"),
@@ -635,6 +653,7 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
         }
     }
 
+    sanitizer.reset_inline_drop(&mut body);
     wrap_html_document(&body, cfg)
 }
 
@@ -776,66 +795,126 @@ enum BareUrlScan<'a> {
 
 fn scan_bare_url(text: &str, start: usize) -> BareUrlScan<'_> {
     let rest = &text[start..];
-    let mut end = 0;
-    for ch in rest.chars() {
-        if ch.is_whitespace()
-            || matches!(ch, '<' | '>' | '"' | '\'' | '{' | '}' | '|' | '\\' | '^' | '`')
-        {
-            break;
-        }
-        end += ch.len_utf8();
-    }
-    let raw_end = start + end;
-    let mut candidate = &rest[..end];
-    // Pre-count delimiter balances once so trimming stays strictly O(N).
-    let mut paren_opens: usize = 0;
-    let mut paren_closes: usize = 0;
-    let mut bracket_opens: usize = 0;
-    let mut bracket_closes: usize = 0;
-    for &b in candidate.as_bytes() {
-        match b {
-            b'(' => paren_opens += 1,
-            b')' => paren_closes += 1,
-            b'[' => bracket_opens += 1,
-            b']' => bracket_closes += 1,
-            _ => {}
-        }
-    }
-    // Trim common trailing sentence punctuation and unbalanced closing parens/brackets
-    while let Some(last) = candidate.chars().next_back() {
-        let should_strip = match last {
-            '.' | ',' | ';' | ':' | '!' | '?' => true,
-            ')' if paren_closes > paren_opens => {
-                paren_closes -= 1;
-                true
-            }
-            ']' if bracket_closes > bracket_opens => {
-                bracket_closes -= 1;
-                true
-            }
-            _ => false,
-        };
-        if should_strip {
-            candidate = &candidate[..candidate.len() - last.len_utf8()];
+    let scheme_len = if rest.starts_with("https://") {
+        8
+    } else if rest.starts_with("http://") {
+        7
+    } else {
+        return BareUrlScan::Rejected { raw_end: start + 1 };
+    };
+
+    // Scan authority (host[:port]) up to `/`, `?`, `#`, whitespace, or any non-authority char.
+    // Stopping immediately at `,`, `;`, `(`, `)`, etc. avoids merging `http://a,https://good.test`
+    // into one URL and keeps rejected-URL runs strictly O(N).
+    let bytes = rest.as_bytes();
+    let mut auth_end = scheme_len;
+    while auth_end < bytes.len() {
+        let b = bytes[auth_end];
+        if b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b':') {
+            auth_end += 1;
         } else {
             break;
         }
     }
-    let scheme_len = if candidate.starts_with("https://") {
-        8
-    } else if candidate.starts_with("http://") {
-        7
+
+    let raw_auth = &rest[scheme_len..auth_end];
+    let has_path = auth_end < bytes.len() && matches!(bytes[auth_end], b'/' | b'?' | b'#');
+    let trimmed_auth = if has_path {
+        raw_auth
     } else {
-        return BareUrlScan::Rejected { raw_end };
+        raw_auth.trim_end_matches(|c| matches!(c, '.' | ':'))
     };
-    let host_part = &candidate[scheme_len..];
-    if host_part.is_empty() || !host_part.contains('.') {
-        return BareUrlScan::Rejected { raw_end };
+
+    if !is_valid_bare_url_authority(trimmed_auth) {
+        return BareUrlScan::Rejected {
+            raw_end: start + auth_end,
+        };
     }
+
+    let mut end = if has_path {
+        let mut e = auth_end;
+        for ch in rest[auth_end..].chars() {
+            if ch.is_whitespace()
+                || matches!(ch, '<' | '>' | '"' | '\'' | '{' | '}' | '|' | '\\' | '^' | '`')
+            {
+                break;
+            }
+            e += ch.len_utf8();
+        }
+        e
+    } else {
+        scheme_len + trimmed_auth.len()
+    };
+
+    let mut candidate = &rest[..end];
+    if has_path {
+        // Pre-count delimiter balances once so trimming stays strictly O(N).
+        let mut paren_opens: usize = 0;
+        let mut paren_closes: usize = 0;
+        let mut bracket_opens: usize = 0;
+        let mut bracket_closes: usize = 0;
+        for &b in candidate.as_bytes() {
+            match b {
+                b'(' => paren_opens += 1,
+                b')' => paren_closes += 1,
+                b'[' => bracket_opens += 1,
+                b']' => bracket_closes += 1,
+                _ => {}
+            }
+        }
+        // Trim common trailing sentence punctuation and unbalanced closing parens/brackets
+        while let Some(last) = candidate.chars().next_back() {
+            let should_strip = match last {
+                '.' | ',' | ';' | ':' | '!' | '?' => true,
+                ')' if paren_closes > paren_opens => {
+                    paren_closes -= 1;
+                    true
+                }
+                ']' if bracket_closes > bracket_opens => {
+                    bracket_closes -= 1;
+                    true
+                }
+                _ => false,
+            };
+            if should_strip {
+                candidate = &candidate[..candidate.len() - last.len_utf8()];
+            } else {
+                break;
+            }
+        }
+        end = candidate.len();
+    }
+
     BareUrlScan::Matched {
         url: candidate,
-        end_idx: start + candidate.len(),
+        end_idx: start + end,
     }
+}
+
+fn is_valid_bare_url_authority(auth: &str) -> bool {
+    if auth.is_empty() {
+        return false;
+    }
+    let (host, port) = match auth.rsplit_once(':') {
+        Some((h, p)) => (h, Some(p)),
+        None => (auth, None),
+    };
+    if let Some(p) = port {
+        if p.is_empty() || p.len() > 5 || !p.bytes().all(|b| b.is_ascii_digit()) {
+            return false;
+        }
+    }
+    if host.is_empty()
+        || !host.contains('.')
+        || host.starts_with('.')
+        || host.ends_with('.')
+        || host.contains("..")
+        || host.contains(':')
+    {
+        return false;
+    }
+    host.split('.')
+        .all(|label| !label.is_empty() && !label.starts_with('-') && !label.ends_with('-'))
 }
 
 fn is_tag_boundary(text: &str, idx: usize) -> bool {

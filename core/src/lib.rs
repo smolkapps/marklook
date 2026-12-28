@@ -358,6 +358,65 @@ Do NOT tag hex colors #fff, #0969da, #1f2328, #ff00aa80, issue #42, URL https://
     }
 
     #[test]
+    fn enforces_strict_anchor_balance_and_authority_bounds_on_adversarial_cases() {
+        let cases = [
+            "<a href=\"https://a.test\">[^1]</a>\n\n[^1]: abc",
+            "<a href=\"https://a.test\"/> [md](https://b.test)",
+            "x <a href=\"https://a.test\">unclosed\n\n[next](https://b.test)",
+            "[<a href=\"https://a.test\">raw](https://b.test) <a href=\"https://c.test\">later</a> [md](https://d.test)",
+            "<a href=\"https://a.test\">[a <a href=\"https://b.test\">b</a> c](https://c.test)</a>",
+            "<a href=\"https://a.test\">[before</a> after](https://b.test)</a> [next](https://n.test)",
+            "[orphan </a> still](https://b.test)</a>",
+            "<a href=\"https://a.test\">https://b.test [ref][x] <https://b.test> <a@b.test></a>\n\n[x]: https://b.test",
+            "<div><a href=\"https://a.test\">unclosed block</div>\n\n[next](https://b.test)",
+        ];
+        for input in cases {
+            let html = render_document(input, RenderConfig::from_flags(0, 15));
+            let article = html
+                .split("<article class=\"ml-doc\">")
+                .nth(1)
+                .unwrap()
+                .split("</article>")
+                .next()
+                .unwrap();
+            let mut depth: i32 = 0;
+            let mut peak: i32 = 0;
+            let mut min_depth: i32 = 0;
+            let bytes = article.as_bytes();
+            let mut i = 0;
+            while i < bytes.len() {
+                if article[i..].starts_with("<a ") || article[i..].starts_with("<a>") {
+                    depth += 1;
+                    peak = peak.max(depth);
+                    i += 2;
+                } else if article[i..].starts_with("</a>") {
+                    depth -= 1;
+                    min_depth = min_depth.min(depth);
+                    i += 4;
+                } else {
+                    i += 1;
+                }
+            }
+            assert_eq!(depth, 0, "Unbalanced <a> in output for {input:?}: {article}");
+            assert!(peak <= 1, "Nested <a> (peak={peak}) for {input:?}: {article}");
+            assert_eq!(min_depth, 0, "Stray </a> (min={min_depth}) for {input:?}: {article}");
+        }
+
+        // Verify [<a href=a>raw](b) <a href=c>later</a> [md](d) keeps all three distinct links intact
+        let interleaved = render_document(
+            "[<a href=\"https://a.test\">raw](https://b.test) <a href=\"https://c.test\">later</a> [md](https://d.test)",
+            RenderConfig::from_flags(0, 15),
+        );
+        assert!(interleaved.contains("<a href=\"https://b.test\">raw</a> <a href=\"https://c.test\">later</a> <a href=\"https://d.test\">md</a>"));
+
+        // Verify bare-URL authority stops at `,` / `;` instead of swallowing `#kept` or next URL
+        let comma_url = render_document("http://a,#kept,https://good.test", RenderConfig::from_flags(0, 15));
+        assert!(comma_url.contains("http://a,<span class=\"ml-tag\">#kept</span>,<a href=\"https://good.test\">https://good.test</a>"));
+        let semi_url = render_document("http://a;https://good.test", RenderConfig::from_flags(0, 15));
+        assert!(semi_url.contains("http://a;<a href=\"https://good.test\">https://good.test</a>"));
+    }
+
+    #[test]
     fn email_autolinks_emit_mailto_scheme() {
         let md = "Contact <hello@example.com> today.";
         let html = render_document(md, RenderConfig::default());

@@ -6,13 +6,13 @@
 - セットアップとサポートガイド：https://smolkapps.com/marklook/ja/support/
 - プライバシーポリシー：https://smolkapps.com/marklook/ja/privacy/
 - ソースコード（MIT）：https://github.com/smolkapps/marklook
-- 最新リリース：https://github.com/smolkapps/marklook/releases/tag/v1.1.2
-- 直接ダウンロード（公証済みユニバーサル DMG）：https://github.com/smolkapps/marklook/releases/download/v1.1.2/MarkLook-1.1.2.dmg
-- SHA-256 (v1.1.2 DMG, 3,689,086 bytes / 3.5 MiB): `6e51de3ee9408d629b4fd557d731d661835fc017444c54dbf7b86a5ecd3bbd7c`
+- 最新リリース：https://github.com/smolkapps/marklook/releases/tag/v1.1.3
+- 直接ダウンロード（公証済みユニバーサル DMG）：https://github.com/smolkapps/marklook/releases/download/v1.1.3/MarkLook-1.1.3.dmg
+- SHA-256 (v1.1.3 DMG, 3,675,534 bytes / 3.5 MiB): `1dbd850f878ee12fbce0c45956d3a06bd449066eb6ed4f015c5852751f37e9cb`
 - Homebrew Cask：`brew install --cask smolkapps/tap/marklook`
 - バージョンポリシー JSON：https://smolkapps.com/api/versions/marklook.json
 
-## 主な仕様（v1.1.2）
+## 主な仕様（v1.1.3）
 - 対応プラットフォーム：macOS 14.0 Sonoma 以降（ユニバーサル `arm64` Apple Silicon + `x86_64` Intel）。
 - 価格とライセンス：無料・オープンソース（MIT ライセンス）。任意の支援先：https://ko-fi.com/msmolkin。
 - 配布と信頼性：Apple Developer ID 署名済み（`4R42A425CK`）、二重公証済み（`.app` および `.dmg`）、ホストアプリと Quick Look 拡張機能は App Sandbox 対応、付属のスタンドアロン CLI（`marklook-cli`）はオフライン動作の Hardened Runtime 署名（App Sandbox なし）。
@@ -22,8 +22,8 @@
 - テーマ：3 種類のゼロ JS テーマ（System / GitHub、Warm Paper、High Contrast）、ライト／ダークモード自動切替対応。
 - セキュリティとオフラインプライバシー：Quick Look プレビューおよびサムネイル機能拡張はネットワーク通信を一切行いません。生 HTML は許可リスト方式サニタイザーでフィルタリングされ、厳格な Content-Security-Policy（`default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none';`）の下でレンダリングされます。
 - 再現可能なベンチマーク（Apple M5 Max、macOS 27.0、`./scripts/benchmark.sh`、10 回計測 + 1 回ウォームアップ、署名済みユニバーサル `marklook-cli`）：
-  - 短いノート（34 B）：中央値 2.3 ms（最小 2.2 ms）
-  - 機能テスト（918 B）：中央値 2.4 ms（最小 2.2 ms）
-  - 大規模仕様書（67,889 B、コードブロック 400 個）：中央値 2.9 ms（最小 2.6 ms、22.4 MiB/s）
-  - 超大規模仕様書（123,503 B、コードブロック 800 個）：中央値 3.4 ms（最小 3.3 ms、34.3 MiB/s）
-  - 署名済みユニバーサル App バンドル：ディスク上 10.2 MiB（DMG 3.5 MiB / 3,689,086 バイト）；プレビュー拡張：3.82 MiB；Finder サムネイル拡張：632 KB；ユニバーサル CLI：1.56 MiB（1,631,344 バイト）。
+  - 短いノート（34 B）：中央値 2.3 ms（最小 1.9 ms）
+  - 機能テスト（918 B）：中央値 2.3 ms（最小 2.2 ms）
+  - 大規模仕様書（67,889 B、コードブロック 400 個）：中央値 2.9 ms（最小 2.8 ms、22.6 MiB/s）
+  - 超大規模仕様書（123,503 B、コードブロック 800 個）：中央値 3.4 ms（最小 3.2 ms、34.8 MiB/s）
+  - 署名済みユニバーサル App バンドル：ディスク上 10.3 MiB（DMG 3.5 MiB / 3,675,534 バイト）；プレビュー拡張：3.83 MiB；Finder サムネイル拡張：632 KB；ユニバーサル CLI：1.56 MiB（1,631,344 バイト）。

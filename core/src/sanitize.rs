@@ -95,10 +95,10 @@ pub struct HtmlSanitizer {
     /// Stack of dangerous container elements whose inner content is being dropped
     /// (e.g. `script`, `style`, `svg`, `math`, `iframe`, `object`, `template`, `noscript`).
     dropped_stack: Vec<String>,
-    /// Depth of emitted raw HTML `<a>` elements currently open.
-    anchor_depth: usize,
-    /// Depth of suppressed nested raw HTML `<a>` elements so matching `</a>` tags are also suppressed.
-    suppressed_anchor_depth: usize,
+    /// LIFO stack of raw HTML `<a>` tags currently open (`true` = emitted, `false` = suppressed).
+    anchor_stack: Vec<bool>,
+    /// Number of emitted (`true`) raw HTML `<a>` elements currently open.
+    emitted_anchors: usize,
 }
 
 impl HtmlSanitizer {
@@ -111,17 +111,20 @@ impl HtmlSanitizer {
         !self.dropped_stack.is_empty()
     }
 
-    /// Returns true if currently inside an open raw HTML `<a>` tag.
+    /// Returns true if currently inside an emitted raw HTML `<a>` tag.
     pub fn in_anchor(&self) -> bool {
-        self.anchor_depth > 0
+        self.emitted_anchors > 0
     }
 
-    /// Resets inline dropped and anchor state at block boundaries so an unclosed `<script>`
-    /// or `<a>` in a paragraph cannot corrupt the rest of a Markdown document.
-    pub fn reset_inline_drop(&mut self) {
+    /// Closes any unclosed emitted raw HTML `<a>` tags and resets inline dropped/anchor
+    /// state at block boundaries so an unclosed `<script>` or `<a>` cannot leak across blocks.
+    pub fn reset_inline_drop(&mut self, out: &mut String) {
         self.dropped_stack.clear();
-        self.anchor_depth = 0;
-        self.suppressed_anchor_depth = 0;
+        while self.emitted_anchors > 0 {
+            out.push_str("</a>");
+            self.emitted_anchors -= 1;
+        }
+        self.anchor_stack.clear();
     }
 
     /// Sanitizes a raw HTML fragment (block or inline) using a strict tag & attribute allowlist.
@@ -241,14 +244,14 @@ impl HtmlSanitizer {
                 return;
             }
             if tag_name == "a" {
-                if self.suppressed_anchor_depth > 0 {
-                    self.suppressed_anchor_depth -= 1;
-                    return;
+                match self.anchor_stack.pop() {
+                    Some(true) => {
+                        self.emitted_anchors = self.emitted_anchors.saturating_sub(1);
+                    }
+                    Some(false) | None => {
+                        return;
+                    }
                 }
-                if self.anchor_depth == 0 {
-                    return;
-                }
-                self.anchor_depth -= 1;
             }
             if is_allowed_tag(&tag_name) && !is_void_tag(&tag_name) {
                 out.push_str("</");
@@ -275,15 +278,13 @@ impl HtmlSanitizer {
         }
 
         if tag_name == "a" {
-            if outer_in_link || self.anchor_depth > 0 {
-                if !is_self_closing {
-                    self.suppressed_anchor_depth += 1;
-                }
+            // `<a>` is not a void element in HTML5, so even `<a href="..."/>` opens an anchor.
+            if outer_in_link || self.emitted_anchors > 0 {
+                self.anchor_stack.push(false);
                 return;
             }
-            if !is_self_closing {
-                self.anchor_depth += 1;
-            }
+            self.anchor_stack.push(true);
+            self.emitted_anchors += 1;
         }
 
         let attr_slice = if is_self_closing {

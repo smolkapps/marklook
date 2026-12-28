@@ -6,13 +6,13 @@
 - ပံ့ပိုးမှုနဲ့ တပ်ဆင်မှုလမ်းညွှန်: https://smolkapps.com/marklook/my/support/
 - ကိုယ်ရေးအချက်အလက် မူဝါဒ: https://smolkapps.com/marklook/my/privacy/
 - Source Code (MIT): https://github.com/smolkapps/marklook
-- နောက်ဆုံး Release: https://github.com/smolkapps/marklook/releases/tag/v1.1.2
-- တိုက်ရိုက်ဒေါင်းလုဒ် (Notarize လုပ်ထားတဲ့ Universal DMG): https://github.com/smolkapps/marklook/releases/download/v1.1.2/MarkLook-1.1.2.dmg
-- SHA-256 (v1.1.2 DMG, 3,689,086 bytes / 3.5 MiB): `6e51de3ee9408d629b4fd557d731d661835fc017444c54dbf7b86a5ecd3bbd7c`
+- နောက်ဆုံး Release: https://github.com/smolkapps/marklook/releases/tag/v1.1.3
+- တိုက်ရိုက်ဒေါင်းလုဒ် (Notarize လုပ်ထားတဲ့ Universal DMG): https://github.com/smolkapps/marklook/releases/download/v1.1.3/MarkLook-1.1.3.dmg
+- SHA-256 (v1.1.3 DMG, 3,675,534 bytes / 3.5 MiB): `1dbd850f878ee12fbce0c45956d3a06bd449066eb6ed4f015c5852751f37e9cb`
 - Homebrew Cask: `brew install --cask smolkapps/tap/marklook`
 - Version Policy JSON: https://smolkapps.com/api/versions/marklook.json
 
-## အဓိကအချက်အလက်များ (v1.1.2)
+## အဓိကအချက်အလက်များ (v1.1.3)
 - ပလက်ဖောင်း: macOS 14.0 Sonoma ဒါမှမဟုတ် နောက်ပိုင်းဗားရှင်းများ (Universal `arm64` Apple Silicon + `x86_64` Intel)။
 - ဈေးနှုန်းနဲ့ လိုင်စင်: အခမဲ့၊ open source (MIT လိုင်စင်)။ ဆန္ဒရှိပါက https://ko-fi.com/msmolkin မှာ ပံ့ပိုးနိုင်ပါတယ်။
 - ဖြန့်ဝေမှုနဲ့ ယုံကြည်စိတ်ချရမှု: Apple Developer ID လက်မှတ်ထိုးထား (`4R42A425CK`)၊ နှစ်ထပ် notarize လုပ်ထား (`.app` နဲ့ `.dmg`)၊ host app နဲ့ Quick Look extension များသည် App Sandbox အတွင်း အလုပ်လုပ်ပြီး သီးခြား offline CLI (`marklook-cli`) သည် Hardened Runtime လက်မှတ်ထိုးထားသည် (App Sandbox မဟုတ်)။
@@ -22,8 +22,8 @@
 - Theme များ: အလိုအလျောက် Light နဲ့ Dark mode ပါဝင်တဲ့ Zero-JS theme 3 မျိုး (System / GitHub, Warm Paper, High Contrast)။
 - လုံခြုံမှုနဲ့ Offline ကိုယ်ရေးလုံခြုံမှု: Quick Look Preview နဲ့ Thumbnail extension တွေက network request လုံးဝမလုပ်ပါဘူး။ Raw HTML ကို allowlist sanitizer နဲ့ စစ်ထုတ်ပြီး တင်းကျပ်တဲ့ Content-Security-Policy (`default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none';`) အောက်မှာ ပြသပေးပါတယ်။
 - ပြန်လည်စမ်းသပ်နိုင်သော စွမ်းဆောင်ရည်တိုင်းတာချက်များ (Apple M5 Max, macOS 27.0, `./scripts/benchmark.sh`, 10 ကြိမ် + 1 အကြိုစမ်းသပ်မှု, လက်မှတ်ရေးထိုးထားသော Universal `marklook-cli`):
-  - မှတ်စုအတို (34 B): အလယ်ကိန်း 2.3 ms (အနည်းဆုံး 2.2 ms)
-  - စွမ်းဆောင်ရည်စမ်းသပ်ဖိုင် (918 B): အလယ်ကိန်း 2.4 ms (အနည်းဆုံး 2.2 ms)
-  - စာရွက်စာတမ်းအကြီး (67,889 B, ကုဒ်ဘလောက် 400 ခု): အလယ်ကိန်း 2.9 ms (အနည်းဆုံး 2.6 ms, 22.4 MiB/s)
-  - အလွန်ကြီးမားသော စာရွက်စာတမ်း (123,503 B, ကုဒ်ဘလောက် 800 ခု): အလယ်ကိန်း 3.4 ms (အနည်းဆုံး 3.3 ms, 34.3 MiB/s)
-  - လက်မှတ်ရေးထိုးထားသော Universal app bundle: ဒစ်ပေါ်တွင် 10.2 MiB (3.5 MiB / 3,689,086 bytes DMG); Preview extension: 3.82 MiB; Finder Thumbnail extension: 632 KB; Universal CLI: 1.56 MiB (1,631,344 bytes).
+  - မှတ်စုအတို (34 B): အလယ်ကိန်း 2.3 ms (အနည်းဆုံး 1.9 ms)
+  - စွမ်းဆောင်ရည်စမ်းသပ်ဖိုင် (918 B): အလယ်ကိန်း 2.3 ms (အနည်းဆုံး 2.2 ms)
+  - စာရွက်စာတမ်းအကြီး (67,889 B, ကုဒ်ဘလောက် 400 ခု): အလယ်ကိန်း 2.9 ms (အနည်းဆုံး 2.8 ms, 22.6 MiB/s)
+  - အလွန်ကြီးမားသော စာရွက်စာတမ်း (123,503 B, ကုဒ်ဘလောက် 800 ခု): အလယ်ကိန်း 3.4 ms (အနည်းဆုံး 3.2 ms, 34.8 MiB/s)
+  - လက်မှတ်ရေးထိုးထားသော Universal app bundle: ဒစ်ပေါ်တွင် 10.3 MiB (3.5 MiB / 3,675,534 bytes DMG); Preview extension: 3.83 MiB; Finder Thumbnail extension: 632 KB; Universal CLI: 1.56 MiB (1,631,344 bytes).

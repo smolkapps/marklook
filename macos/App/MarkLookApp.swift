@@ -10,7 +10,7 @@ extension Notification.Name {
 }
 
 private var appCurrentVersion: String {
-    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.2"
+    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.3"
 }
 
 private final class LockedResult<T>: @unchecked Sendable {
@@ -191,25 +191,25 @@ struct MarkLookApp: App {
         #if !MARKLOOK_MAS
         // Verify VersionPolicy comparator, strict app_id matching, HTTPS URL allowlist, hard/maintenance blocks, i18n, and fail-open
         let currentOk = MarkLookVersionChecker.evaluate(
-            policy: MarkLookVersionPolicy(app_id: "marklook", min_supported_version: "1.1.2", latest_version: "1.1.2"),
-            installedVersion: "1.1.2"
+            policy: MarkLookVersionPolicy(app_id: "marklook", min_supported_version: "1.1.3", latest_version: "1.1.3"),
+            installedVersion: "1.1.3"
         )
         guard case .allowed(softUpdateVersion: nil, _) = currentOk else {
-            fputs("MarkLook self-test failed: expected current version 1.1.2 to be allowed\n", stderr)
+            fputs("MarkLook self-test failed: expected current version 1.1.3 to be allowed\n", stderr)
             return 1
         }
 
         let wrongApp = MarkLookVersionChecker.evaluate(
             policy: MarkLookVersionPolicy(app_id: "other-app", min_supported_version: "9.9.9", latest_version: "9.9.9", maintenance_mode: true),
-            installedVersion: "1.1.2"
+            installedVersion: "1.1.3"
         )
         let missingApp = MarkLookVersionChecker.evaluate(
             policy: MarkLookVersionPolicy(app_id: nil, min_supported_version: "9.9.9", latest_version: "9.9.9", maintenance_mode: true),
-            installedVersion: "1.1.2"
+            installedVersion: "1.1.3"
         )
         let blankApp = MarkLookVersionChecker.evaluate(
             policy: MarkLookVersionPolicy(app_id: "   ", min_supported_version: "9.9.9", latest_version: "9.9.9", maintenance_mode: true),
-            installedVersion: "1.1.2"
+            installedVersion: "1.1.3"
         )
         guard wrongApp == nil, missingApp == nil, blankApp == nil else {
             fputs("MarkLook self-test failed: expected foreign/missing/blank app_id policies to be ignored\n", stderr)
@@ -218,7 +218,7 @@ struct MarkLookApp: App {
 
         let insecureURL = MarkLookVersionChecker.evaluate(
             policy: MarkLookVersionPolicy(app_id: "marklook", min_supported_version: "1.0.0", latest_version: "1.2.0", store_url_fallback: "http://evil.example/payload"),
-            installedVersion: "1.1.2"
+            installedVersion: "1.1.3"
         )
         guard case let .allowed(softUpdateVersion: "1.2.0", downloadURL: safeURL) = insecureURL,
               safeURL == MarkLookVersionChecker.defaultDownloadURL else {
@@ -228,19 +228,19 @@ struct MarkLookApp: App {
 
         let hardBlock = MarkLookVersionChecker.evaluate(
             policy: MarkLookVersionPolicy(app_id: "marklook", min_supported_version: "2.0.0", latest_version: "2.0.0"),
-            installedVersion: "1.1.2"
+            installedVersion: "1.1.3"
         )
         guard case .blocked(_, _, _, isMaintenance: false) = hardBlock else {
-            fputs("MarkLook self-test failed: expected min_supported_version 2.0.0 to block 1.1.2\n", stderr)
+            fputs("MarkLook self-test failed: expected min_supported_version 2.0.0 to block 1.1.3\n", stderr)
             return 1
         }
 
         let explicitBlock = MarkLookVersionChecker.evaluate(
-            policy: MarkLookVersionPolicy(app_id: "marklook", min_supported_version: "1.0.0", latest_version: "1.2.0", blocked_versions: ["1.1.2"]),
-            installedVersion: "1.1.2"
+            policy: MarkLookVersionPolicy(app_id: "marklook", min_supported_version: "1.0.0", latest_version: "1.2.0", blocked_versions: ["1.1.3"]),
+            installedVersion: "1.1.3"
         )
         guard case .blocked(_, _, _, isMaintenance: false) = explicitBlock else {
-            fputs("MarkLook self-test failed: expected blocked_versions to block 1.1.2\n", stderr)
+            fputs("MarkLook self-test failed: expected blocked_versions to block 1.1.3\n", stderr)
             return 1
         }
 
@@ -248,11 +248,11 @@ struct MarkLookApp: App {
             policy: MarkLookVersionPolicy(
                 app_id: "marklook",
                 min_supported_version: "1.0.0",
-                latest_version: "1.1.2",
+                latest_version: "1.1.3",
                 maintenance_mode: true,
                 i18n: ["ja": ["maintenance_title": "メンテナンス中"]]
             ),
-            installedVersion: "1.1.2",
+            installedVersion: "1.1.3",
             preferredLocale: "ja"
         )
         guard case .blocked(title: "メンテナンス中", _, _, isMaintenance: true) = i18nMaint else {

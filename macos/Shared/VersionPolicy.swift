@@ -22,7 +22,7 @@ public enum MarkLookVersionEvaluation: Equatable {
 public enum MarkLookVersionChecker {
     public static let expectedAppId = "marklook"
     public static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.2"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.3"
     }
     public static let defaultPolicyURL = URL(string: "https://smolkapps.com/api/versions/marklook.json")!
     public static let defaultDownloadURL = URL(string: "https://github.com/smolkapps/marklook/releases/latest")!
