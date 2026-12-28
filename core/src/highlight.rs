@@ -58,15 +58,7 @@ fn normalize_lang(lang: &str) -> &'static str {
 }
 
 pub fn push_escaped(s: &str, out: &mut String) {
-    for b in s.bytes() {
-        match b {
-            b'&' => out.push_str("&amp;"),
-            b'<' => out.push_str("&lt;"),
-            b'>' => out.push_str("&gt;"),
-            b'"' => out.push_str("&quot;"),
-            _ => out.push(b as char),
-        }
-    }
+    push_escaped_utf8(s, out);
 }
 
 pub fn escape_html_str(s: &str) -> String {
@@ -135,12 +127,13 @@ fn highlight_json(code: &str, out: &mut String) {
             i += 1;
             while i < len {
                 if bytes[i] == b'\\' && i + 1 < len {
-                    i += 2;
+                    i += 1;
+                    i += code[i..].chars().next().map(|c| c.len_utf8()).unwrap_or(1);
                 } else if bytes[i] == b'"' {
                     i += 1;
                     break;
                 } else {
-                    i += 1;
+                    i += code[i..].chars().next().map(|c| c.len_utf8()).unwrap_or(1);
                 }
             }
             // Look ahead for ':' to distinguish keys from string values
@@ -305,12 +298,13 @@ fn highlight_css(code: &str, out: &mut String) {
             i += 1;
             while i < len {
                 if bytes[i] == b'\\' && i + 1 < len {
-                    i += 2;
+                    i += 1;
+                    i += code[i..].chars().next().map(|c| c.len_utf8()).unwrap_or(1);
                 } else if bytes[i] == q {
                     i += 1;
                     break;
                 } else {
-                    i += 1;
+                    i += code[i..].chars().next().map(|c| c.len_utf8()).unwrap_or(1);
                 }
             }
             out.push_str("<span class=\"tok-str\">");
@@ -396,14 +390,15 @@ fn highlight_generic(code: &str, lang: &str, out: &mut String) {
             i += 1;
             while i < len {
                 if bytes[i] == b'\\' && i + 1 < len {
-                    i += 2;
+                    i += 1;
+                    i += code[i..].chars().next().map(|c| c.len_utf8()).unwrap_or(1);
                 } else if bytes[i] == q {
                     i += 1;
                     break;
                 } else if bytes[i] == b'\n' && q != b'`' {
                     break;
                 } else {
-                    i += 1;
+                    i += code[i..].chars().next().map(|c| c.len_utf8()).unwrap_or(1);
                 }
             }
             out.push_str("<span class=\"tok-str\">");

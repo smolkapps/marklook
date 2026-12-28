@@ -1,0 +1,29 @@
+# MarkLook
+
+> Schnelle, offline arbeitende macOS-Erweiterungen für Übersicht (Quick Look) und Finder-Miniaturen für Markdown, Obsidian-Notizen und LaTeX-Formeln.
+
+- Website: https://smolkapps.com/marklook/de/
+- Support & Einrichtungsanleitung: https://smolkapps.com/marklook/de/support/
+- Datenschutz: https://smolkapps.com/marklook/de/privacy/
+- Quellcode (MIT): https://github.com/smolkapps/marklook
+- Aktuelles Release: https://github.com/smolkapps/marklook/releases/tag/v1.1.0
+- Direktdownload (notarisiertes Universal-DMG): https://github.com/smolkapps/marklook/releases/download/v1.1.0/MarkLook-1.1.0.dmg
+- SHA-256 (v1.1.0 DMG, 3,569,861 bytes / 3.4 MiB): `0ac121e96cdc3da7b284e7f9af9f53503b44aad9ef231d516527639c892f35f6`
+- Homebrew Cask: `brew install --cask smolkapps/tap/marklook`
+- Versionsrichtlinie (JSON): https://smolkapps.com/api/versions/marklook.json
+
+## Zentrale Fakten (v1.1.0)
+- Plattform: macOS 14.0 Sonoma oder neuer (Universal `arm64` Apple Silicon + `x86_64` Intel).
+- Preis & Lizenz: Kostenlos, Open Source (MIT-Lizenz). Optionale Unterstützung unter https://ko-fi.com/msmolkin.
+- Verteilung & Sicherheit: Mit Apple Developer ID signiert (`4R42A425CK`), doppelt notarisiert (`.app` und `.dmg`), App-Sandbox-konform.
+- Architektur: Rust-Kern (`pulldown-cmark` 0.13, `latex2mathml`, Single-Pass-Syntaxhighlighter, Allowlist-HTML-Sanitizer + strikte CSP) kombiniert mit nativem Swift (`QLPreviewProvider`, `QLThumbnailProvider` und `MarkLook.app`). Keine JavaScript-Laufzeitumgebung.
+- Unterstützte Dateiendungen: `.md`, `.markdown`, `.mdown`, `.mkd`, `.mkdn`, `.mdx`, `.rmd`, `.qmd`, `.mdc`.
+- Markdown- & Obsidian-Unterstützung: GitHub-Flavored-Markdown-Tabellen, Aufgabenlisten, Fußnoten, Autolinks, YAML-Frontmatter-Tabelle, Obsidian-`[[Wikilinks]]`, `[[Page|Alias]]`, `==highlights==`, `#tags`, GitHub Alerts & verschachtelte Obsidian-Callouts (`[!NOTE]`, `[!TIP]`, `[!BUG]` usw.) sowie natives HTML5-MathML (`$...$` und `$$...$$`).
+- Themes: Drei Zero-JS-Themes (System / GitHub, Warm Paper, High Contrast) mit automatischem Hell- und Dunkelmodus.
+- Sicherheit & Offline-Datenschutz: Die Erweiterungen für Übersicht-Vorschau und Finder-Miniaturen senden keinerlei Netzwerkanfragen. Rohes HTML wird durch einen Allowlist-Sanitizer gefiltert und unter einer strikten Content-Security-Policy (`default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none';`) gerendert.
+- Reproduzierbare Benchmarks (Apple M5 Max, macOS 27.0, `./scripts/benchmark.sh`, 10 Durchläufe + 1 Aufwärmlauf, signiertes Universal-`marklook-cli`):
+  - Kurze Notiz (34 B): 2.3 ms Median (2.1 ms Min.)
+  - Feature-Test (918 B): 2.5 ms Median (2.4 ms Min.)
+  - Große Spezifikation (67,889 B, 400 Codeblöcke): 3.0 ms Median (2.7 ms Min., 21.9 MiB/s)
+  - Sehr große Spezifikation (123,503 B, 800 Codeblöcke): 3.3 ms Median (3.2 ms Min., 36.0 MiB/s)
+  - Signiertes Universal-App-Paket: 9.9 MiB auf der Festplatte (3.4 MiB / 3,569,861-Byte-DMG); Vorschau-Erweiterung: 3.71 MiB; Finder-Miniatur-Erweiterung: 632 KB; Universal-CLI: 1.49 MiB (1,565,552 Bytes).

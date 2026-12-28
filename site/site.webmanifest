@@ -1,0 +1,14 @@
+{
+  "name": "MarkLook — Markdown Quick Look for macOS",
+  "short_name": "MarkLook",
+  "description": "Fast, offline macOS Quick Look Preview and Finder Thumbnail extensions for Markdown, Obsidian notes, and LaTeX math.",
+  "start_url": "/marklook/",
+  "scope": "/marklook/",
+  "display": "browser",
+  "theme_color": "#0f1a2d",
+  "background_color": "#f8fafc",
+  "icons": [
+    { "src": "/marklook/assets/icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "/marklook/assets/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" }
+  ]
+}

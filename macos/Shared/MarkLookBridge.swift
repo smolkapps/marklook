@@ -1,45 +1,5 @@
 import Foundation
 
-public struct MarkLookSettings {
-    public static let suiteName = "4R42A425CK.org.smolkin.marklook"
-
-    public var showFooter: Bool
-    public var showFrontmatter: Bool
-    public var lineNumbers: Bool
-    public var baseFontSize: Int
-
-    public static func load() -> MarkLookSettings {
-        let defaults = UserDefaults(suiteName: suiteName) ?? .standard
-        let showFooter = defaults.object(forKey: "showFooter") as? Bool ?? true
-        let showFrontmatter = defaults.object(forKey: "showFrontmatter") as? Bool ?? true
-        let lineNumbers = defaults.object(forKey: "lineNumbers") as? Bool ?? false
-        let baseFontSize = defaults.object(forKey: "baseFontSize") as? Int ?? 15
-        return MarkLookSettings(
-            showFooter: showFooter,
-            showFrontmatter: showFrontmatter,
-            lineNumbers: lineNumbers,
-            baseFontSize: max(11, min(24, baseFontSize))
-        )
-    }
-
-    public func save() {
-        let defaults = UserDefaults(suiteName: Self.suiteName) ?? .standard
-        defaults.set(showFooter, forKey: "showFooter")
-        defaults.set(showFrontmatter, forKey: "showFrontmatter")
-        defaults.set(lineNumbers, forKey: "lineNumbers")
-        defaults.set(baseFontSize, forKey: "baseFontSize")
-        defaults.synchronize()
-    }
-
-    public var flags: UInt32 {
-        var f: UInt32 = 0
-        if showFooter { f |= UInt32(MARKLOOK_FLAG_SHOW_FOOTER) }
-        if showFrontmatter { f |= UInt32(MARKLOOK_FLAG_SHOW_FRONTMATTER) }
-        if lineNumbers { f |= UInt32(MARKLOOK_FLAG_LINE_NUMBERS) }
-        return f
-    }
-}
-
 public enum MarkLookBridge {
     public static func renderHTML(data: Data, settings: MarkLookSettings = .load(), thumbnail: Bool = false) -> Data {
         var flags = settings.flags

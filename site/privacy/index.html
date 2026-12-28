@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — MarkLook</title>
+  <meta name="description" content="MarkLook processes Markdown documents completely offline on your Mac. Learn what data the app extensions, host app, and website handle." />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0c121e" media="(prefers-color-scheme: dark)" />
+  <link rel="canonical" href="https://smolkapps.com/marklook/privacy/" />
+  <link rel="icon" type="image/svg+xml" href="/marklook/favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/marklook/assets/apple-touch-icon.png" />
+  <link rel="manifest" href="/marklook/site.webmanifest" />
+  <link rel="sitemap" type="application/xml" href="https://smolkapps.com/marklook/sitemap.xml" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Smolk Apps" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:title" content="Privacy Policy — MarkLook" />
+  <meta property="og:description" content="MarkLook renders Markdown files completely offline inside sandboxed macOS Quick Look extensions with zero tracking." />
+  <meta property="og:url" content="https://smolkapps.com/marklook/privacy/" />
+  <meta property="og:image" content="https://smolkapps.com/marklook/assets/og-marklook.png?v=110" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="MarkLook privacy statement" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Privacy Policy — MarkLook" />
+  <meta name="twitter:description" content="MarkLook renders Markdown files completely offline inside sandboxed macOS Quick Look extensions." />
+  <meta name="twitter:image" content="https://smolkapps.com/marklook/assets/og-marklook.png?v=110" />
+  <meta name="twitter:image:alt" content="MarkLook privacy statement" />
+
+  <link rel="stylesheet" href="/marklook/assets/styles.css?v=110" />
+  <script defer src="/marklook/assets/app.js?v=110"></script>
+  <script defer src="https://umami.smolkin.org/script.js" data-website-id="0ee0e19b-b29b-4c98-b3f6-a92a43b4ba5a" data-do-not-track="true" data-domains="smolkapps.com,www.smolkapps.com" data-exclude-hash="true"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site">
+    <div class="wrap nav">
+      <a class="brand" href="/marklook/">
+        <img src="/marklook/favicon.svg" alt="MarkLook icon" width="28" height="28" />
+        <span data-no-i18n>MarkLook</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="/marklook/">Overview</a>
+        <a href="/marklook/support/">Setup</a>
+        <a href="https://github.com/smolkapps/marklook">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap prose">
+    <h1>Privacy Policy</h1>
+    <p>Effective date: December 27, 2026. MarkLook is published by Smolk Apps.</p>
+
+    <h2>1. Quick Look Extensions &amp; CLI (100% Offline)</h2>
+    <p><code>MarkLookPreview.appex</code>, <code>MarkLookThumbnail.appex</code>, and <code>marklook-cli</code> run exclusively on your Mac inside macOS App Sandbox with no network entitlements. Your Markdown documents, file paths, and rendered output are never transmitted, logged, or shared.</p>
+    <p>Every rendered HTML preview carries a strict <code>Content-Security-Policy</code> header blocking scripts and external network image loads so opening an untrusted Markdown file cannot trigger remote tracking pixels.</p>
+
+    <h2>2. Host Application Preferences &amp; Version Check</h2>
+    <p>Display preferences (theme, font size, frontmatter table, code line numbers, footer visibility) are stored locally in the macOS App Group container (<code>4R42A425CK.org.smolkin.marklook</code>) so Finder extensions read them locally.</p>
+    <p>When you open <code>MarkLook.app</code> directly, it performs a single read-only HTTPS GET request to <code>https://smolkapps.com/api/versions/marklook.json</code> to check whether an update notice exists. That request sends no user identifiers, telemetry, or document metadata.</p>
+
+    <h2>3. This Website</h2>
+    <p><code>smolkapps.com/marklook/</code> uses self-hosted Umami analytics without cookies, honoring browser <code>Do Not Track</code> signals, solely to count aggregate page views and download clicks. Source code for MarkLook is publicly inspectable at <a href="https://github.com/smolkapps/marklook">github.com/smolkapps/marklook</a>.</p>
+
+    <h2>4. Contact</h2>
+    <p>Questions about privacy or security can be opened on <a href="https://github.com/smolkapps/marklook/issues">GitHub Issues</a> or sent via <a href="https://smolkapps.com/">smolkapps.com</a>.</p>
+  </main>
+
+  <footer class="site">
+    <div class="wrap foot">
+      <span>Copyright &copy; 2026 Smolk Apps &middot; MIT License</span>
+      <nav class="foot-links" aria-label="Footer navigation">
+        <a href="/marklook/">Overview</a>
+        <a href="/marklook/support/">Setup &amp; Support</a>
+        <a href="/marklook/llms.txt">llms.txt</a>
+        <a href="https://github.com/smolkapps/marklook">GitHub</a>
+        <a href="https://smolkapps.com/">All Smolk Apps</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

@@ -2,8 +2,8 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-BUILD_DIR="$ROOT_DIR/build"
-VERSION="${MARKLOOK_VERSION:-1.0.0}"
+BUILD_DIR="${MARKLOOK_BUILD_DIR:-$ROOT_DIR/build}"
+VERSION="${MARKLOOK_VERSION:-1.1.0}"
 APP_BUNDLE="${1:-$BUILD_DIR/MarkLook.app}"
 DMG_PATH="${2:-$BUILD_DIR/MarkLook-${VERSION}.dmg}"
 RW_DMG="$BUILD_DIR/MarkLook-rw.dmg"

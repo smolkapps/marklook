@@ -8,3 +8,8 @@
 *.pkg
 .build/
 DerivedData/
+
+dist-site/
+marketing/
+WORKLOG.md
+docs/MAC-APP-STORE-EVALUATION.md

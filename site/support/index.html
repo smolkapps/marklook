@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Setup, Troubleshooting &amp; CLI Reference — MarkLook</title>
+  <meta name="description" content="How to install MarkLook via Homebrew or notarized DMG, enable macOS Quick Look extensions, prioritize MarkLook over other Markdown plugins, verify SHA-256 signatures, and use marklook-cli." />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0c121e" media="(prefers-color-scheme: dark)" />
+  <link rel="canonical" href="https://smolkapps.com/marklook/support/" />
+  <link rel="icon" type="image/svg+xml" href="/marklook/favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/marklook/assets/apple-touch-icon.png" />
+  <link rel="manifest" href="/marklook/site.webmanifest" />
+  <link rel="sitemap" type="application/xml" href="https://smolkapps.com/marklook/sitemap.xml" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Smolk Apps" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:title" content="Setup, Troubleshooting &amp; CLI Reference — MarkLook" />
+  <meta property="og:description" content="Install MarkLook on macOS 14+, manage Quick Look extension priority, verify notarization, and run marklook-cli." />
+  <meta property="og:url" content="https://smolkapps.com/marklook/support/" />
+  <meta property="og:image" content="https://smolkapps.com/marklook/assets/og-marklook.png?v=110" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="MarkLook macOS Quick Look Markdown preview card" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Setup, Troubleshooting &amp; CLI Reference — MarkLook" />
+  <meta name="twitter:description" content="Install MarkLook on macOS 14+, manage Quick Look extension priority, verify notarization, and run marklook-cli." />
+  <meta name="twitter:image" content="https://smolkapps.com/marklook/assets/og-marklook.png?v=110" />
+  <meta name="twitter:image:alt" content="MarkLook macOS Quick Look Markdown preview card" />
+
+  <link rel="stylesheet" href="/marklook/assets/styles.css?v=110" />
+  <script defer src="/marklook/assets/app.js?v=110"></script>
+  <script defer src="https://umami.smolkin.org/script.js" data-website-id="0ee0e19b-b29b-4c98-b3f6-a92a43b4ba5a" data-do-not-track="true" data-domains="smolkapps.com,www.smolkapps.com" data-exclude-hash="true"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site">
+    <div class="wrap nav">
+      <a class="brand" href="/marklook/">
+        <img src="/marklook/favicon.svg" alt="MarkLook icon" width="28" height="28" />
+        <span data-no-i18n>MarkLook</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="/marklook/">Overview</a>
+        <a href="/marklook/#benchmarks" class="hide-xs">Benchmarks</a>
+        <a href="/marklook/privacy/" class="hide-xs">Privacy</a>
+        <a href="https://github.com/smolkapps/marklook" class="hide-sm">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap prose">
+    <h1>Setup, Troubleshooting &amp; CLI Reference</h1>
+    <p>MarkLook runs on macOS 14.0 Sonoma and later on both Apple Silicon (<code>arm64</code>) and Intel (<code>x86_64</code>) Macs.</p>
+
+    <h2 id="install">1. Install MarkLook</h2>
+    <p>Install via Homebrew Cask:</p>
+    <pre><code>brew install --cask smolkapps/tap/marklook</code></pre>
+    <p>Or download the notarized Universal DMG from <a href="https://github.com/smolkapps/marklook/releases/latest">GitHub Releases</a>, open it, drag <code>MarkLook.app</code> into <code>/Applications</code>, and launch <code>MarkLook.app</code> once so macOS registers both extensions.</p>
+
+    <h2 id="priority">2. Quick Look Extension Priority &amp; Troubleshooting</h2>
+    <p>If Finder still shows plain text or uses another Markdown Quick Look plugin:</p>
+    <ol>
+      <li>Open <strong>System Settings &rarr; General &rarr; Login Items &amp; Extensions &rarr; Quick Look</strong>.</li>
+      <li>Ensure <strong>MarkLook Preview</strong> and <strong>MarkLook Thumbnail</strong> are enabled.</li>
+      <li>Uncheck any older Markdown Quick Look plugin so macOS does not route <code>.md</code> files to it first.</li>
+      <li>If Finder cached old thumbnails, refresh Quick Look from Terminal:</li>
+    </ol>
+    <pre><code>pluginkit -e use -i org.smolkin.marklook.preview
+pluginkit -e use -i org.smolkin.marklook.thumbnail
+qlmanage -r &amp;&amp; qlmanage -r cache</code></pre>
+
+    <h2 id="extensions">3. Supported File Extensions</h2>
+    <p>MarkLook declares Quick Look Preview and Thumbnail support for <code>.md</code>, <code>.markdown</code>, <code>.mdown</code>, <code>.mkd</code>, <code>.mkdn</code>, <code>.mdx</code>, <code>.rmd</code>, <code>.qmd</code>, and <code>.mdc</code> files. You can also open any Markdown file directly inside <code>MarkLook.app</code> with <code>Cmd+O</code> or drag-and-drop.</p>
+
+    <h2 id="cli">4. Using marklook-cli &amp; Reproducing Benchmarks</h2>
+    <p>The bundled command-line renderer lives inside the app bundle:</p>
+    <pre><code>/Applications/MarkLook.app/Contents/Resources/marklook-cli --theme paper --line-numbers README.md &gt; preview.html</code></pre>
+    <p>To reproduce our local render-time benchmarks on your own Mac, clone the repository and run <code>./scripts/benchmark.sh</code>.</p>
+
+    <h2 id="verify">5. Verify Download Integrity &amp; Notarization</h2>
+    <p>Every official DMG is signed with <code>Developer ID Application: Michael Smolkin (4R42A425CK)</code> and double-notarized by Apple. Check any download locally:</p>
+    <pre><code>shasum -a 256 MarkLook-1.1.0.dmg
+spctl -a -vvv -t open --context context:primary-signature MarkLook-1.1.0.dmg
+xcrun stapler validate MarkLook-1.1.0.dmg</code></pre>
+
+    <h2 id="issues">6. Bug Reports &amp; Support</h2>
+    <p>Report rendering edge cases or macOS issues at <a href="https://github.com/smolkapps/marklook/issues">github.com/smolkapps/marklook/issues</a>. If MarkLook saves you time, you can support ongoing development at <a href="https://ko-fi.com/msmolkin">ko-fi.com/msmolkin</a>.</p>
+  </main>
+
+  <footer class="site">
+    <div class="wrap foot">
+      <span>Copyright &copy; 2026 Smolk Apps &middot; MIT License</span>
+      <nav class="foot-links" aria-label="Footer navigation">
+        <a href="/marklook/">Overview</a>
+        <a href="/marklook/privacy/">Privacy</a>
+        <a href="/marklook/llms.txt">llms.txt</a>
+        <a href="https://github.com/smolkapps/marklook">GitHub</a>
+        <a href="https://smolkapps.com/">All Smolk Apps</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

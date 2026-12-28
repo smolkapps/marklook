@@ -20,7 +20,7 @@ public enum MarkLookVersionEvaluation: Equatable {
 }
 
 public enum MarkLookVersionChecker {
-    public static let currentVersion = "1.0.0"
+    public static let currentVersion = "1.1.0"
     public static let defaultPolicyURL = URL(string: "https://smolkapps.com/api/versions/marklook.json")!
     public static let defaultDownloadURL = URL(string: "https://github.com/smolkapps/marklook/releases/latest")!
 

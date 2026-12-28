@@ -2,8 +2,8 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-BUILD_DIR="$ROOT_DIR/build"
-VERSION="${MARKLOOK_VERSION:-1.0.0}"
+BUILD_DIR="${MARKLOOK_BUILD_DIR:-$ROOT_DIR/build}"
+VERSION="${MARKLOOK_VERSION:-1.1.0}"
 APP_BUNDLE="${1:-$BUILD_DIR/MarkLook.app}"
 DMG_PATH="${2:-$BUILD_DIR/MarkLook-${VERSION}.dmg}"
 
@@ -77,7 +77,9 @@ echo "==> Running signed MarkLook --self-test"
 "$APP_BUNDLE/Contents/MacOS/MarkLook" --self-test
 
 echo "==> Notarizing & stapling MarkLook.app"
-APP_ZIP="$(mktemp /private/tmp/MarkLook-app.XXXXXX).zip"
+APP_ZIP_BASE="$(mktemp /private/tmp/MarkLook-app.XXXXXX)"
+rm -f "$APP_ZIP_BASE"
+APP_ZIP="${APP_ZIP_BASE}.zip"
 trap 'rm -f "$APP_ZIP"' EXIT
 ditto -c -k --keepParent "$APP_BUNDLE" "$APP_ZIP"
 xcrun notarytool submit "$APP_ZIP" "${NOTARY_ARGS[@]}" --wait

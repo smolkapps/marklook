@@ -1,0 +1,29 @@
+# MarkLook
+
+> Markdown၊ Obsidian မှတ်စုများနဲ့ LaTeX သင်္ချာများအတွက် မြန်ဆန်ပြီး offline အလုပ်လုပ်တဲ့ macOS Quick Look Preview နဲ့ Finder Thumbnail extension များ။
+
+- ဝဘ်ဆိုက်: https://smolkapps.com/marklook/my/
+- ပံ့ပိုးမှုနဲ့ တပ်ဆင်မှုလမ်းညွှန်: https://smolkapps.com/marklook/my/support/
+- ကိုယ်ရေးအချက်အလက် မူဝါဒ: https://smolkapps.com/marklook/my/privacy/
+- Source Code (MIT): https://github.com/smolkapps/marklook
+- နောက်ဆုံး Release: https://github.com/smolkapps/marklook/releases/tag/v1.1.0
+- တိုက်ရိုက်ဒေါင်းလုဒ် (Notarize လုပ်ထားတဲ့ Universal DMG): https://github.com/smolkapps/marklook/releases/download/v1.1.0/MarkLook-1.1.0.dmg
+- SHA-256 (v1.1.0 DMG, 3,569,861 bytes / 3.4 MiB): `0ac121e96cdc3da7b284e7f9af9f53503b44aad9ef231d516527639c892f35f6`
+- Homebrew Cask: `brew install --cask smolkapps/tap/marklook`
+- Version Policy JSON: https://smolkapps.com/api/versions/marklook.json
+
+## အဓိကအချက်အလက်များ (v1.1.0)
+- ပလက်ဖောင်း: macOS 14.0 Sonoma ဒါမှမဟုတ် နောက်ပိုင်းဗားရှင်းများ (Universal `arm64` Apple Silicon + `x86_64` Intel)။
+- ဈေးနှုန်းနဲ့ လိုင်စင်: အခမဲ့၊ open source (MIT လိုင်စင်)။ ဆန္ဒရှိပါက https://ko-fi.com/msmolkin မှာ ပံ့ပိုးနိုင်ပါတယ်။
+- ဖြန့်ဝေမှုနဲ့ ယုံကြည်စိတ်ချရမှု: Apple Developer ID လက်မှတ်ထိုးထား (`4R42A425CK`)၊ နှစ်ထပ် notarize လုပ်ထား (`.app` နဲ့ `.dmg`)၊ App Sandbox စည်းကမ်းနဲ့ ကိုက်ညီပါတယ်။
+- ဗိသုကာပုံစံ: Rust core (`pulldown-cmark` 0.13, `latex2mathml`, single-pass syntax highlighter, allowlist HTML sanitizer + တင်းကျပ်တဲ့ CSP) ကို native Swift `QLPreviewProvider`, `QLThumbnailProvider` နဲ့ `MarkLook.app` တို့နဲ့ တွဲဖက်ထားပါတယ်။ JavaScript runtime လုံးဝမပါဝင်ပါဘူး။
+- ပံ့ပိုးထားတဲ့ ဖိုင်အမျိုးအစားများ: `.md`, `.markdown`, `.mdown`, `.mkd`, `.mkdn`, `.mdx`, `.rmd`, `.qmd`, `.mdc`။
+- Markdown နဲ့ Obsidian ပံ့ပိုးမှု: GitHub Flavored Markdown ဇယားများ၊ task list များ၊ အောက်ခြေမှတ်စုများ၊ အလိုအလျောက်လင့်ခ်များ၊ YAML frontmatter ဇယား၊ Obsidian `[[Wikilinks]]`, `[[Page|Alias]]`, `==highlights==`, `#tags`၊ GitHub Alerts နဲ့ Obsidian အဆင့်ဆင့် callout များ (`[!NOTE]`, `[!TIP]`, `[!BUG]` စသည်)၊ native HTML5 MathML (`$...$` နဲ့ `$$...$$`)။
+- Theme များ: အလိုအလျောက် Light နဲ့ Dark mode ပါဝင်တဲ့ Zero-JS theme 3 မျိုး (System / GitHub, Warm Paper, High Contrast)။
+- လုံခြုံမှုနဲ့ Offline ကိုယ်ရေးလုံခြုံမှု: Quick Look Preview နဲ့ Thumbnail extension တွေက network request လုံးဝမလုပ်ပါဘူး။ Raw HTML ကို allowlist sanitizer နဲ့ စစ်ထုတ်ပြီး တင်းကျပ်တဲ့ Content-Security-Policy (`default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none';`) အောက်မှာ ပြသပေးပါတယ်။
+- ပြန်လည်စမ်းသပ်နိုင်သော စွမ်းဆောင်ရည်တိုင်းတာချက်များ (Apple M5 Max, macOS 27.0, `./scripts/benchmark.sh`, 10 ကြိမ် + 1 အကြိုစမ်းသပ်မှု, လက်မှတ်ရေးထိုးထားသော Universal `marklook-cli`):
+  - မှတ်စုအတို (34 B): အလယ်ကိန်း 2.3 ms (အနည်းဆုံး 2.1 ms)
+  - စွမ်းဆောင်ရည်စမ်းသပ်ဖိုင် (918 B): အလယ်ကိန်း 2.5 ms (အနည်းဆုံး 2.4 ms)
+  - စာရွက်စာတမ်းအကြီး (67,889 B, ကုဒ်ဘလောက် 400 ခု): အလယ်ကိန်း 3.0 ms (အနည်းဆုံး 2.7 ms, 21.9 MiB/s)
+  - အလွန်ကြီးမားသော စာရွက်စာတမ်း (123,503 B, ကုဒ်ဘလောက် 800 ခု): အလယ်ကိန်း 3.3 ms (အနည်းဆုံး 3.2 ms, 36.0 MiB/s)
+  - လက်မှတ်ရေးထိုးထားသော Universal app bundle: ဒစ်ပေါ်တွင် 9.9 MiB (3.4 MiB / 3,569,861 bytes DMG); Preview extension: 3.71 MiB; Finder Thumbnail extension: 632 KB; Universal CLI: 1.49 MiB (1,565,552 bytes).

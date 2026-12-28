@@ -15,10 +15,11 @@ class ThumbnailProvider: QLThumbnailProvider {
         let contextSize = CGSize(width: max(32, floor(width)), height: max(32, floor(height)))
 
         let text = Self.loadPreviewSnippet(url: request.fileURL)
+        let settings = MarkLookSettings.load()
 
         let reply = QLThumbnailReply(contextSize: contextSize) {
             guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
-            Self.drawMarkdownPage(text: text, size: contextSize, in: ctx)
+            Self.drawMarkdownPage(text: text, theme: settings.theme, size: contextSize, in: ctx)
             return true
         }
         handler(reply, nil)
@@ -31,9 +32,50 @@ class ThumbnailProvider: QLThumbnailProvider {
         return String(decoding: data, as: UTF8.self)
     }
 
-    private static func drawMarkdownPage(text: String, size: CGSize, in ctx: CGContext) {
-        // White paper background
-        ctx.setFillColor(NSColor.white.cgColor)
+    private static func cleanInlineMarkdown(_ line: String) -> String {
+        var s = line
+            .replacingOccurrences(of: "**", with: "")
+            .replacingOccurrences(of: "__", with: "")
+            .replacingOccurrences(of: "==", with: "")
+        // Simplify Obsidian [[Target|Alias]] -> Alias and [[Target]] -> Target
+        while let open = s.range(of: "[["),
+              let close = s.range(of: "]]", range: open.upperBound..<s.endIndex) {
+            let inner = s[open.upperBound..<close.lowerBound]
+            let display = inner.split(separator: "|", maxSplits: 1).last.map(String.init) ?? String(inner)
+            s.replaceSubrange(open.lowerBound..<close.upperBound, with: display)
+        }
+        return s
+    }
+
+    static func drawMarkdownPage(text: String, theme: MarkLookTheme, size: CGSize, in ctx: CGContext) {
+        let paperColor: NSColor
+        let fg: NSColor
+        let muted: NSColor
+        let accent: NSColor
+        let codeBg: NSColor
+
+        switch theme {
+        case .paper:
+            paperColor = NSColor(calibratedRed: 0.98, green: 0.97, blue: 0.94, alpha: 1.0)
+            fg = NSColor(calibratedRed: 0.15, green: 0.13, blue: 0.11, alpha: 1.0)
+            muted = NSColor(calibratedRed: 0.41, green: 0.37, blue: 0.32, alpha: 1.0)
+            accent = NSColor(calibratedRed: 0.56, green: 0.24, blue: 0.12, alpha: 1.0)
+            codeBg = NSColor(calibratedRed: 0.94, green: 0.92, blue: 0.88, alpha: 1.0)
+        case .contrast:
+            paperColor = .white
+            fg = .black
+            muted = NSColor(calibratedWhite: 0.2, alpha: 1.0)
+            accent = NSColor(calibratedRed: 0.0, green: 0.27, blue: 0.80, alpha: 1.0)
+            codeBg = NSColor(calibratedWhite: 0.93, alpha: 1.0)
+        case .github:
+            paperColor = .white
+            fg = NSColor(calibratedWhite: 0.12, alpha: 1.0)
+            muted = NSColor(calibratedWhite: 0.42, alpha: 1.0)
+            accent = NSColor(calibratedRed: 0.04, green: 0.41, blue: 0.85, alpha: 1.0)
+            codeBg = NSColor(calibratedWhite: 0.94, alpha: 1.0)
+        }
+
+        ctx.setFillColor(paperColor.cgColor)
         ctx.fill(CGRect(origin: .zero, size: size))
 
         let margin = max(6, size.width * 0.085)
@@ -53,11 +95,6 @@ class ThumbnailProvider: QLThumbnailProvider {
         let h1Font = NSFont.systemFont(ofSize: baseSize * 1.55, weight: .bold)
         let h2Font = NSFont.systemFont(ofSize: baseSize * 1.25, weight: .semibold)
         let codeFont = NSFont.monospacedSystemFont(ofSize: baseSize * 0.88, weight: .regular)
-
-        let fg = NSColor(calibratedWhite: 0.12, alpha: 1.0)
-        let muted = NSColor(calibratedWhite: 0.42, alpha: 1.0)
-        let accent = NSColor(calibratedRed: 0.04, green: 0.41, blue: 0.85, alpha: 1.0)
-        let codeBg = NSColor(calibratedWhite: 0.94, alpha: 1.0)
 
         var inCode = false
         var lineCount = 0
@@ -103,7 +140,7 @@ class ThumbnailProvider: QLThumbnailProvider {
                     .paragraphStyle: para,
                 ]))
             } else if trimmed.hasPrefix("> ") {
-                let quote = String(trimmed.dropFirst(2))
+                let quote = Self.cleanInlineMarkdown(String(trimmed.dropFirst(2)))
                 let isAlert = quote.hasPrefix("[!")
                 attr.append(NSAttributedString(string: "▎ " + quote + "\n", attributes: [
                     .font: bodyFont,
@@ -111,10 +148,7 @@ class ThumbnailProvider: QLThumbnailProvider {
                     .paragraphStyle: para,
                 ]))
             } else {
-                let cleaned = trimmed
-                    .replacingOccurrences(of: "**", with: "")
-                    .replacingOccurrences(of: "__", with: "")
-                    .replacingOccurrences(of: "==", with: "")
+                let cleaned = Self.cleanInlineMarkdown(trimmed)
                 attr.append(NSAttributedString(string: cleaned + "\n", attributes: [
                     .font: bodyFont,
                     .foregroundColor: fg,

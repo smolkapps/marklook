@@ -1,6 +1,13 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 import WebKit
+
+extension Notification.Name {
+    static let markLookOpenFile = Notification.Name("org.smolkin.marklook.openFile")
+    static let markLookReloadFile = Notification.Name("org.smolkin.marklook.reloadFile")
+    static let markLookResetSample = Notification.Name("org.smolkin.marklook.resetSample")
+}
 
 @main
 struct MarkLookApp: App {
@@ -19,9 +26,29 @@ struct MarkLookApp: App {
     var body: some Scene {
         WindowGroup("MarkLook") {
             ContentView()
-                .frame(minWidth: 780, minHeight: 520)
+                .frame(minWidth: 820, minHeight: 560)
         }
         .windowResizability(.contentMinSize)
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("Open Markdown File…") {
+                    NotificationCenter.default.post(name: .markLookOpenFile, object: nil)
+                }
+                .keyboardShortcut("o", modifiers: .command)
+
+                Button("Reload File") {
+                    NotificationCenter.default.post(name: .markLookReloadFile, object: nil)
+                }
+                .keyboardShortcut("r", modifiers: .command)
+
+                Divider()
+
+                Button("Show Sample Document") {
+                    NotificationCenter.default.post(name: .markLookResetSample, object: nil)
+                }
+                .keyboardShortcut("r", modifiers: [.command, .shift])
+            }
+        }
     }
 
     private static func runSelfTest() -> Int32 {
@@ -36,42 +63,111 @@ struct MarkLookApp: App {
         let sample = """
         ---
         title: SelfTest
+        tags:
+          - obsidian
+          - rust
+        summary: |
+          Line one
+          Line two
         ---
 
         # Heading
 
-        See [[Note|Alias]] and ==highlight== with $E = mc^2$.
+        See [[Note|Alias]], ==highlight==, #project/marklook, #0969da, and $E = mc^2$.
 
         > [!NOTE]
         > Callout body.
 
+        > Outer
+        > > [!TIP]
+        > > Nested tip.
+
+        ![A **bold** `code "quoted"` <tag> alt](diagram.png)
+
         <script>alert(1)</script>
+        <img src="x" onerror="alert(2)">
+        <svg onload="alert(3)"></svg>
+        <iframe src="https://evil.example"></iframe>
+        <style>body { display: none; }</style>
+
+        [bad](javascript:alert(4))
         """
-        let settings = MarkLookSettings(showFooter: true, showFrontmatter: true, lineNumbers: true, baseFontSize: 15)
+
+        let settings = MarkLookSettings(
+            showFooter: true,
+            showFrontmatter: true,
+            lineNumbers: true,
+            baseFontSize: 15,
+            theme: .github
+        )
         let html = MarkLookBridge.renderHTML(markdown: sample, settings: settings)
-        guard html.contains("<h1>Heading</h1>"),
-              html.contains("ml-wikilink"),
-              html.contains("<mark>highlight</mark>"),
-              html.contains("<math"),
-              html.contains("ml-callout-note"),
-              !html.contains("<script>") else {
-            fputs("MarkLook self-test failed: HTML rendering assertions did not match\n", stderr)
+        let lower = html.lowercased()
+        let article = html.components(separatedBy: "<article class=\"ml-doc\">").dropFirst().first ?? ""
+        let checks: [(String, Bool)] = [
+            ("h1", article.contains("<h1>Heading</h1>")),
+            ("wikilink", article.contains("ml-wikilink")),
+            ("mark", article.contains("<mark>highlight</mark>")),
+            ("obsidian-tag", article.contains("<span class=\"ml-tag\">#project/marklook</span>")),
+            ("no-hex-tag", !article.contains("<span class=\"ml-tag\">#0969da</span>")),
+            ("fm-tag", article.contains("<span class=\"ml-fm-tag\">obsidian</span>")),
+            ("fm-multiline", article.contains("Line one<br />Line two")),
+            ("mathml", article.contains("<math")),
+            ("callout-note", article.contains("<blockquote class=\"ml-callout ml-callout-note\">")),
+            ("callout-tip", article.contains("<blockquote class=\"ml-callout ml-callout-tip\">")),
+            ("img-alt-escaped", article.contains("alt=\"A bold code &quot;quoted&quot; &lt;tag&gt; alt\"")),
+            ("csp-header", html.contains("Content-Security-Policy") && html.contains("default-src 'none'")),
+            ("no-script", !lower.contains("<script")),
+            ("no-onerror", !lower.contains("onerror")),
+            ("no-onload", !lower.contains("onload")),
+            ("no-svg", !lower.contains("<svg")),
+            ("no-iframe", !lower.contains("<iframe")),
+            ("no-js-url", !lower.contains("javascript:")),
+            ("no-raw-style", !lower.contains("body { display: none")),
+        ]
+        for (name, ok) in checks where !ok {
+            fputs("MarkLook self-test failed on check '\(name)'\n", stderr)
             return 1
         }
 
-        // Verify VersionPolicy comparator, hard block, maintenance block, soft update, and fail-open
+        // Verify zero-JS themes
+        let paperHTML = MarkLookBridge.renderHTML(
+            markdown: "# Paper",
+            settings: MarkLookSettings(theme: .paper)
+        )
+        let contrastHTML = MarkLookBridge.renderHTML(
+            markdown: "# Contrast",
+            settings: MarkLookSettings(theme: .contrast)
+        )
+        guard paperHTML.contains("data-theme=\"paper\""),
+              paperHTML.contains("#faf7f0"),
+              contrastHTML.contains("data-theme=\"contrast\""),
+              contrastHTML.contains("#0044cc") else {
+            fputs("MarkLook self-test failed: theme CSS assertions did not match\n", stderr)
+            return 1
+        }
+
+        // Verify 200 KB document renders cleanly
+        let chunk = "## Section\n\nText with [[Link]], ==mark==, #swift and `inline`.\n\n```swift\nlet x = 42\n```\n\n"
+        let largeDoc = String(repeating: chunk, count: 2400)
+        let largeHTML = MarkLookBridge.renderHTML(markdown: largeDoc, settings: settings)
+        guard largeHTML.utf8.count > 200_000 else {
+            fputs("MarkLook self-test failed: 200 KB document output unexpectedly small\n", stderr)
+            return 1
+        }
+
+        // Verify VersionPolicy comparator, hard block, blocked_versions, maintenance block, i18n override, soft update, and fail-open
         let currentOk = MarkLookVersionChecker.evaluate(
-            policy: MarkLookVersionPolicy(min_supported_version: "1.0.0", latest_version: "1.0.0"),
-            installedVersion: "1.0.0"
+            policy: MarkLookVersionPolicy(min_supported_version: "1.1.0", latest_version: "1.1.0"),
+            installedVersion: "1.1.0"
         )
         guard case .allowed(softUpdateVersion: nil, _) = currentOk else {
-            fputs("MarkLook self-test failed: expected current version 1.0.0 to be allowed\n", stderr)
+            fputs("MarkLook self-test failed: expected current version 1.1.0 to be allowed\n", stderr)
             return 1
         }
 
         let soft = MarkLookVersionChecker.evaluate(
             policy: MarkLookVersionPolicy(min_supported_version: "1.0.0", latest_version: "1.2.0"),
-            installedVersion: "1.0.0"
+            installedVersion: "1.1.0"
         )
         guard case .allowed(softUpdateVersion: "1.2.0", _) = soft else {
             fputs("MarkLook self-test failed: expected soft update 1.2.0\n", stderr)
@@ -80,19 +176,34 @@ struct MarkLookApp: App {
 
         let hardBlock = MarkLookVersionChecker.evaluate(
             policy: MarkLookVersionPolicy(min_supported_version: "2.0.0", latest_version: "2.0.0"),
-            installedVersion: "1.0.0"
+            installedVersion: "1.1.0"
         )
         guard case .blocked(_, _, _, isMaintenance: false) = hardBlock else {
-            fputs("MarkLook self-test failed: expected min_supported_version 2.0.0 to block 1.0.0\n", stderr)
+            fputs("MarkLook self-test failed: expected min_supported_version 2.0.0 to block 1.1.0\n", stderr)
             return 1
         }
 
-        let maintBlock = MarkLookVersionChecker.evaluate(
-            policy: MarkLookVersionPolicy(min_supported_version: "1.0.0", latest_version: "1.0.0", maintenance_mode: true),
-            installedVersion: "1.0.0"
+        let explicitBlock = MarkLookVersionChecker.evaluate(
+            policy: MarkLookVersionPolicy(min_supported_version: "1.0.0", latest_version: "1.2.0", blocked_versions: ["1.1.0"]),
+            installedVersion: "1.1.0"
         )
-        guard case .blocked(_, _, _, isMaintenance: true) = maintBlock else {
-            fputs("MarkLook self-test failed: expected maintenance_mode to block\n", stderr)
+        guard case .blocked(_, _, _, isMaintenance: false) = explicitBlock else {
+            fputs("MarkLook self-test failed: expected blocked_versions to block 1.1.0\n", stderr)
+            return 1
+        }
+
+        let i18nMaint = MarkLookVersionChecker.evaluate(
+            policy: MarkLookVersionPolicy(
+                min_supported_version: "1.0.0",
+                latest_version: "1.1.0",
+                maintenance_mode: true,
+                i18n: ["ja": ["maintenance_title": "メンテナンス中"]]
+            ),
+            installedVersion: "1.1.0",
+            preferredLocale: "ja"
+        )
+        guard case .blocked(title: "メンテナンス中", _, _, isMaintenance: true) = i18nMaint else {
+            fputs("MarkLook self-test failed: expected localized maintenance_mode override\n", stderr)
             return 1
         }
 
@@ -126,31 +237,53 @@ struct ContentView: View {
     @State private var showFrontmatter: Bool
     @State private var lineNumbers: Bool
     @State private var baseFontSize: Double
+    @State private var theme: MarkLookTheme
     @State private var hasPromptedUpdates: Bool
     @State private var autoCheckUpdates: Bool
     @State private var versionEval: MarkLookVersionEvaluation?
 
+    @State private var openedFileURL: URL?
+    @State private var openedMarkdown: String?
+    @State private var loadErrorMessage: String?
+    @State private var isDropTargeted = false
+
+    private static let supportedExtensions: Set<String> = [
+        "md", "markdown", "mdown", "mkd", "mkdn", "mdx", "rmd", "qmd", "mdc", "txt"
+    ]
+
     private static let sampleMarkdown = """
     ---
-    title: MarkLook Preview
+    title: MarkLook Quick Look Preview
     author: SmolkApps
+    tags:
+      - obsidian
+      - markdown
+      - quick-look
     ---
 
     # MarkLook
 
-    Press **Space** on any `.md` file in Finder to preview formatted Markdown.
+    Press **Space** on any `.md`, `.mdx`, `.rmd`, `.qmd`, or `.mdc` file in Finder to preview formatted Markdown. Drop a Markdown file onto this window or press **Cmd+O** to inspect it directly.
 
     > [!NOTE]
-    > Supports GitHub alerts, Obsidian [[Wikilinks]], ==highlights==, tables, and native math $E = mc^2$.
+    > Supports GitHub alerts, Obsidian [[Wikilinks]], [[Architecture|aliased links]], ==highlights==, #obsidian/notes, task lists, tables, and native HTML5 math $E = mc^2$.
+
+    $$
+    \\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}
+    $$
+
+    - [x] Offline Rust renderer with zero JavaScript runtime
+    - [x] Finder Quick Look preview and page thumbnails
+    - [ ] Try switching themes in the sidebar (GitHub, Warm Paper, High Contrast)
 
     ```swift
     let reply = QLPreviewReply(dataOfContentType: .html, contentSize: size)
     ```
 
-    | Feature | Status |
-    | --- | --- |
-    | Quick Look preview | Included |
-    | Finder thumbnails | Included |
+    | Capability | Quick Look | Finder Thumbnails |
+    | --- | :---: | :---: |
+    | Frontmatter & GFM tables | Included | Included |
+    | Obsidian callouts & MathML | Included | Formatted snippet |
     """
 
     init() {
@@ -159,6 +292,7 @@ struct ContentView: View {
         _showFrontmatter = State(initialValue: s.showFrontmatter)
         _lineNumbers = State(initialValue: s.lineNumbers)
         _baseFontSize = State(initialValue: Double(s.baseFontSize))
+        _theme = State(initialValue: s.theme)
         _hasPromptedUpdates = State(initialValue: MarkLookVersionChecker.hasPromptedForUpdateChecks)
         _autoCheckUpdates = State(initialValue: MarkLookVersionChecker.autoCheckUpdates)
     }
@@ -168,107 +302,196 @@ struct ContentView: View {
             showFooter: showFooter,
             showFrontmatter: showFrontmatter,
             lineNumbers: lineNumbers,
-            baseFontSize: Int(baseFontSize.rounded())
+            baseFontSize: Int(baseFontSize.rounded()),
+            theme: theme
         )
     }
 
+    private var activeMarkdown: String {
+        openedMarkdown ?? Self.sampleMarkdown
+    }
+
     private var renderedHTML: String {
-        MarkLookBridge.renderHTML(markdown: Self.sampleMarkdown, settings: currentSettings)
+        MarkLookBridge.renderHTML(markdown: activeMarkdown, settings: currentSettings)
     }
 
     var body: some View {
         ZStack {
             HSplitView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("MarkLook")
-                        .font(.title2.weight(.semibold))
-
-                    if !hasPromptedUpdates {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Check for MarkLook updates automatically?")
-                                .font(.callout.weight(.medium))
-                            Text("Quick Look previews and thumbnails always run offline.")
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("MarkLook")
+                                .font(.title2.weight(.semibold))
+                            Text("v\(MarkLookVersionChecker.currentVersion) · Quick Look & Thumbnails")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
-                            HStack(spacing: 8) {
-                                Button("Keep On") {
-                                    MarkLookVersionChecker.autoCheckUpdates = true
-                                    autoCheckUpdates = true
-                                    hasPromptedUpdates = true
-                                    runUpdateCheckIfConsented()
-                                }
-                                .buttonStyle(.borderedProminent)
-                                .controlSize(.small)
-
-                                Button("Turn Off") {
-                                    MarkLookVersionChecker.autoCheckUpdates = false
-                                    autoCheckUpdates = false
-                                    hasPromptedUpdates = true
-                                }
-                                .controlSize(.small)
-                            }
-                        }
-                        .padding(10)
-                        .background(Color(nsColor: .controlBackgroundColor))
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                    }
-
-                    Form {
-                        Toggle("Show YAML frontmatter", isOn: $showFrontmatter)
-                        Toggle("Show code line numbers", isOn: $lineNumbers)
-                        Toggle("Show SmolkApps footer", isOn: $showFooter)
-
-                        if hasPromptedUpdates {
-                            Toggle("Check for updates automatically", isOn: $autoCheckUpdates)
                         }
 
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Text("Font size")
-                                Spacer()
-                                Text("\(Int(baseFontSize.rounded())) pt")
+                        if !hasPromptedUpdates {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("Check for MarkLook updates automatically?")
+                                    .font(.callout.weight(.medium))
+                                Text("Quick Look previews and thumbnails always run offline.")
+                                    .font(.caption)
                                     .foregroundStyle(.secondary)
+                                HStack(spacing: 8) {
+                                    Button("Keep On") {
+                                        MarkLookVersionChecker.autoCheckUpdates = true
+                                        autoCheckUpdates = true
+                                        hasPromptedUpdates = true
+                                        runUpdateCheckIfConsented()
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                    .controlSize(.small)
+
+                                    Button("Turn Off") {
+                                        MarkLookVersionChecker.autoCheckUpdates = false
+                                        autoCheckUpdates = false
+                                        hasPromptedUpdates = true
+                                    }
+                                    .controlSize(.small)
+                                }
                             }
-                            Slider(value: $baseFontSize, in: 12...22, step: 1)
+                            .padding(10)
+                            .background(Color(nsColor: .controlBackgroundColor))
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
                         }
-                        .padding(.top, 4)
-                    }
-                    .formStyle(.grouped)
-                    .onChange(of: showFooter) { save() }
-                    .onChange(of: showFrontmatter) { save() }
-                    .onChange(of: lineNumbers) { save() }
-                    .onChange(of: baseFontSize) { save() }
-                    .onChange(of: autoCheckUpdates) {
-                        MarkLookVersionChecker.autoCheckUpdates = autoCheckUpdates
-                        if autoCheckUpdates {
-                            runUpdateCheckIfConsented()
-                        }
-                    }
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        Button("Open Quick Look Settings") {
-                            if let url = URL(string: "x-apple.systempreferences:com.apple.ExtensionsPreferences?QuickLook") {
-                                NSWorkspace.shared.open(url)
+                        Form {
+                            Picker("Preview theme", selection: $theme) {
+                                ForEach(MarkLookTheme.allCases) { item in
+                                    Text(item.displayName).tag(item)
+                                }
+                            }
+
+                            Toggle("Show YAML frontmatter", isOn: $showFrontmatter)
+                            Toggle("Show code line numbers", isOn: $lineNumbers)
+                            Toggle("Show SmolkApps footer", isOn: $showFooter)
+
+                            if hasPromptedUpdates {
+                                Toggle("Check for updates automatically", isOn: $autoCheckUpdates)
+                            }
+
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    Text("Font size")
+                                    Spacer()
+                                    Text("\(Int(baseFontSize.rounded())) pt")
+                                        .foregroundStyle(.secondary)
+                                }
+                                Slider(value: $baseFontSize, in: 12...22, step: 1)
+                            }
+                            .padding(.top, 4)
+                        }
+                        .formStyle(.grouped)
+                        .onChange(of: theme) { save() }
+                        .onChange(of: showFooter) { save() }
+                        .onChange(of: showFrontmatter) { save() }
+                        .onChange(of: lineNumbers) { save() }
+                        .onChange(of: baseFontSize) { save() }
+                        .onChange(of: autoCheckUpdates) {
+                            MarkLookVersionChecker.autoCheckUpdates = autoCheckUpdates
+                            if autoCheckUpdates {
+                                runUpdateCheckIfConsented()
                             }
                         }
 
-                        if case let .allowed(softUpdateVersion: .some(ver), downloadURL: url) = versionEval {
-                            Link("Update available (v\(ver))", destination: url)
-                                .font(.footnote.weight(.medium))
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Quick Look Setup")
+                                .font(.footnote.weight(.semibold))
+                            Text("Press Space on any Markdown file in Finder. If another Markdown extension renders instead, disable it in Quick Look settings so MarkLook handles .md files.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+
+                            HStack(spacing: 8) {
+                                Button("Open File…") {
+                                    openFilePanel()
+                                }
+                                Button("Quick Look Settings") {
+                                    if let url = URL(string: "x-apple.systempreferences:com.apple.ExtensionsPreferences?QuickLook") {
+                                        NSWorkspace.shared.open(url)
+                                    }
+                                }
+                            }
+                            .controlSize(.small)
+
+                            if case let .allowed(softUpdateVersion: .some(ver), downloadURL: url) = versionEval {
+                                Link("Update available (v\(ver))", destination: url)
+                                    .font(.footnote.weight(.medium))
+                            }
+
+                            Link("Support SmolkApps on Ko-fi", destination: URL(string: "https://ko-fi.com/msmolkin")!)
+                                .font(.footnote)
                         }
-
-                        Link("Support SmolkApps on Ko-fi", destination: URL(string: "https://ko-fi.com/msmolkin")!)
-                            .font(.footnote)
+                        .padding(.horizontal, 4)
                     }
-                    .padding(.horizontal, 4)
-
-                    Spacer()
+                    .padding(18)
                 }
-                .padding(18)
-                .frame(minWidth: 268, idealWidth: 288, maxWidth: 328)
+                .frame(minWidth: 276, idealWidth: 296, maxWidth: 340)
 
-                HTMLPreviewView(html: renderedHTML)
-                    .frame(minWidth: 460)
+                VStack(spacing: 0) {
+                    if let url = openedFileURL {
+                        HStack(spacing: 10) {
+                            Text(url.lastPathComponent)
+                                .font(.callout.weight(.medium))
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Spacer()
+                            Button("Reload") {
+                                loadMarkdownFile(url: url)
+                            }
+                            .controlSize(.small)
+                            Button("Sample") {
+                                openedFileURL = nil
+                                openedMarkdown = nil
+                                loadErrorMessage = nil
+                            }
+                            .controlSize(.small)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(Color(nsColor: .windowBackgroundColor))
+                        Divider()
+                    }
+
+                    if let err = loadErrorMessage {
+                        HStack(spacing: 8) {
+                            Text(err)
+                                .font(.caption)
+                                .foregroundStyle(.red)
+                                .lineLimit(2)
+                            Spacer()
+                            Button("Dismiss") {
+                                loadErrorMessage = nil
+                            }
+                            .controlSize(.small)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 6)
+                        .background(Color.red.opacity(0.08))
+                        Divider()
+                    }
+
+                    HTMLPreviewView(html: renderedHTML)
+                        .overlay {
+                            if isDropTargeted {
+                                RoundedRectangle(cornerRadius: 8)
+                                    .stroke(Color.accentColor, lineWidth: 2)
+                                    .background(Color.accentColor.opacity(0.08))
+                                    .overlay(
+                                        Text("Drop Markdown file to preview")
+                                            .font(.headline)
+                                            .padding(.horizontal, 16)
+                                            .padding(.vertical, 10)
+                                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+                                    )
+                                    .padding(10)
+                            }
+                        }
+                }
+                .frame(minWidth: 480)
             }
 
             if case let .blocked(title, message, downloadURL, _) = versionEval {
@@ -292,6 +515,27 @@ struct ContentView: View {
                 .shadow(radius: 16)
             }
         }
+        .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
+            handleFileDrop(providers: providers)
+        }
+        .onOpenURL { url in
+            if url.isFileURL {
+                loadMarkdownFile(url: url)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .markLookOpenFile)) { _ in
+            openFilePanel()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .markLookReloadFile)) { _ in
+            if let url = openedFileURL {
+                loadMarkdownFile(url: url)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .markLookResetSample)) { _ in
+            openedFileURL = nil
+            openedMarkdown = nil
+            loadErrorMessage = nil
+        }
         .task {
             runUpdateCheckIfConsented()
         }
@@ -299,6 +543,73 @@ struct ContentView: View {
 
     private func save() {
         currentSettings.save()
+    }
+
+    private func openFilePanel() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.title = "Open Markdown File"
+        var types: [UTType] = [.plainText]
+        for ext in Self.supportedExtensions {
+            if let ut = UTType(filenameExtension: ext) {
+                types.append(ut)
+            }
+        }
+        panel.allowedContentTypes = types
+        if panel.runModal() == .OK, let url = panel.url {
+            loadMarkdownFile(url: url)
+        }
+    }
+
+    private func handleFileDrop(providers: [NSItemProvider]) -> Bool {
+        guard let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }) else {
+            return false
+        }
+        provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
+            let url: URL?
+            if let data = item as? Data {
+                url = URL(dataRepresentation: data, relativeTo: nil)
+            } else if let direct = item as? URL {
+                url = direct
+            } else {
+                url = nil
+            }
+            guard let fileURL = url, fileURL.isFileURL else { return }
+            DispatchQueue.main.async {
+                loadMarkdownFile(url: fileURL)
+            }
+        }
+        return true
+    }
+
+    private func loadMarkdownFile(url: URL) {
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer {
+            if accessing {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), !isDir.boolValue else {
+            loadErrorMessage = "Cannot preview a folder. Choose a Markdown file."
+            return
+        }
+        let maxBytes = 10 * 1024 * 1024
+        if let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+           let size = attrs[.size] as? Int, size > maxBytes {
+            loadErrorMessage = "File exceeds the 10 MB in-app preview limit."
+            return
+        }
+        do {
+            let data = try Data(contentsOf: url, options: .mappedIfSafe)
+            openedMarkdown = String(decoding: data, as: UTF8.self)
+            openedFileURL = url
+            loadErrorMessage = nil
+        } catch {
+            loadErrorMessage = "Could not read \(url.lastPathComponent): \(error.localizedDescription)"
+        }
     }
 
     private func runUpdateCheckIfConsented() {
@@ -319,6 +630,7 @@ struct HTMLPreviewView: NSViewRepresentable {
 
     func makeNSView(context: Context) -> WKWebView {
         let cfg = WKWebViewConfiguration()
+        cfg.defaultWebpagePreferences.allowsContentJavaScript = false
         let wv = WKWebView(frame: .zero, configuration: cfg)
         wv.setValue(false, forKey: "drawsBackground")
         return wv

@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MarkLook: Native Markdown Quick Look &amp; Finder Thumbnails for macOS</title>
+  <meta name="description" content="Preview Markdown, Obsidian wikilinks, callouts, syntax-highlighted code, and native LaTeX MathML in macOS Finder Quick Look and Finder thumbnails. Written in Rust and Swift with zero JavaScript. Free, MIT, notarized Universal DMG." />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0c121e" media="(prefers-color-scheme: dark)" />
+  <link rel="canonical" href="https://smolkapps.com/marklook/" />
+  <link rel="icon" type="image/svg+xml" href="/marklook/favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/marklook/assets/apple-touch-icon.png" />
+  <link rel="manifest" href="/marklook/site.webmanifest" />
+  <link rel="sitemap" type="application/xml" href="https://smolkapps.com/marklook/sitemap.xml" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Smolk Apps" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:title" content="MarkLook: Native Markdown Quick Look &amp; Finder Thumbnails for macOS" />
+  <meta property="og:description" content="Press Space in Finder for instant offline Markdown previews and formatted Finder thumbnails. Obsidian wikilinks, callouts, native MathML, zero JavaScript." />
+  <meta property="og:url" content="https://smolkapps.com/marklook/" />
+  <meta property="og:image" content="https://smolkapps.com/marklook/assets/og-marklook.png?v=110" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="MarkLook macOS Quick Look Markdown preview showing Obsidian tags, wikilinks, callout, and syntax-highlighted Rust code" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="MarkLook: Native Markdown Quick Look &amp; Finder Thumbnails for macOS" />
+  <meta name="twitter:description" content="Instant offline macOS Quick Look previews and Finder thumbnails for Markdown, Obsidian vaults, and LaTeX MathML. Free, MIT, notarized Universal DMG." />
+  <meta name="twitter:image" content="https://smolkapps.com/marklook/assets/og-marklook.png?v=110" />
+  <meta name="twitter:image:alt" content="MarkLook macOS Quick Look Markdown preview showing Obsidian tags, wikilinks, callout, and syntax-highlighted Rust code" />
+
+  <link rel="stylesheet" href="/marklook/assets/styles.css?v=110" />
+  <script defer src="/marklook/assets/app.js?v=110"></script>
+  <script defer src="https://umami.smolkin.org/script.js" data-website-id="0ee0e19b-b29b-4c98-b3f6-a92a43b4ba5a" data-do-not-track="true" data-domains="smolkapps.com,www.smolkapps.com" data-exclude-hash="true"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://smolkapps.com/marklook/#app",
+        "name": "MarkLook",
+        "operatingSystem": "macOS 14.0+",
+        "applicationCategory": "DeveloperApplication",
+        "license": "https://opensource.org/licenses/MIT",
+        "url": "https://smolkapps.com/marklook/",
+        "downloadUrl": "https://github.com/smolkapps/marklook/releases/download/v1.1.0/MarkLook-1.1.0.dmg",
+        "softwareVersion": "1.1.0",
+        "publisher": { "@type": "Organization", "name": "Smolk Apps", "url": "https://smolkapps.com/" },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD",
+          "availability": "https://schema.org/InStock",
+          "url": "https://github.com/smolkapps/marklook/releases/download/v1.1.0/MarkLook-1.1.0.dmg"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://smolkapps.com/marklook/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How do I preview Markdown files in macOS Finder Quick Look?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Install MarkLook via Homebrew (brew install --cask smolkapps/tap/marklook) or drag MarkLook.app from the notarized Universal DMG into /Applications. Launch MarkLook.app once so macOS registers the Quick Look Preview and Finder Thumbnail extensions, then select any .md file in Finder and press Space."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why do unsigned Markdown Quick Look plugins stop working on macOS, and how does MarkLook avoid it?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "When an unsigned or ad-hoc signed Quick Look plugin updates, macOS Gatekeeper quarantine flags can unregister its PlugInKit extension so Finder falls back to raw plain text. MarkLook is signed with an Apple Developer ID certificate, double-notarized (both .app and .dmg), App Sandbox clean, and ships with zero JavaScript runtime."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does MarkLook support Obsidian wikilinks, callouts, tags, and LaTeX math offline?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. MarkLook compiles Markdown in a native Rust core with YAML frontmatter tables, Obsidian [[Wikilinks]], [[Page|Alias]], ==highlights==, #tags, nested GitHub and Obsidian callouts, and LaTeX math compiled directly to native HTML5 MathML with zero JavaScript and zero network requests."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which Markdown file extensions are supported?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "MarkLook registers Quick Look previews and Finder thumbnails for .md, .markdown, .mdown, .mkd, .mkdn, .mdx, .rmd, .qmd, and .mdc files."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does MarkLook prevent XSS or tracking pixels inside untrusted Markdown files?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "MarkLook filters raw HTML through an allowlist sanitizer that strips script, style, iframe, object, embed, svg, math, form, meta, base, all on*= event handlers, and javascript:/vbscript:/data:text/html URLs, and embeds a strict Content-Security-Policy header blocking all scripts and external network loads."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site">
+    <div class="wrap nav">
+      <a class="brand" href="/marklook/">
+        <img src="/marklook/favicon.svg" alt="MarkLook icon" width="28" height="28" />
+        <span data-no-i18n>MarkLook</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#features" class="hide-xs">Features</a>
+        <a href="#benchmarks" class="hide-xs">Benchmarks</a>
+        <a href="#guides" class="hide-sm">Guides</a>
+        <a href="/marklook/support/">Setup</a>
+        <a href="https://github.com/smolkapps/marklook" class="hide-sm">GitHub</a>
+        <a href="https://smolkapps.com/" class="hide-sm">Smolk Apps</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="hero">
+      <div>
+        <h1>Press Space in Finder. Read rendered Markdown instantly.</h1>
+        <p class="lede">Native macOS Quick Look Preview and Finder Thumbnail extensions built in Rust and Swift. Renders GitHub Flavored Markdown, Obsidian vaults, syntax-highlighted code, and native HTML5 MathML completely offline with zero JavaScript.</p>
+
+        <div class="actions">
+          <a class="button primary" href="https://github.com/smolkapps/marklook/releases/download/v1.1.0/MarkLook-1.1.0.dmg" data-umami-event="marklook-download-dmg">Download Universal DMG (v1.1.0)</a>
+          <a class="button" href="https://github.com/smolkapps/marklook" data-umami-event="marklook-view-github">Source on GitHub</a>
+          <button class="button" type="button" data-share data-copied="Copied" data-shared-msg="Shared." data-copied-msg="Link copied to clipboard." hidden>Share</button>
+        </div>
+
+        <div class="brew-box">
+          <code data-no-i18n>brew install --cask smolkapps/tap/marklook</code>
+          <button class="copy-btn" type="button" data-copy-text="brew install --cask smolkapps/tap/marklook" data-copied="Copied" data-umami-event="marklook-copy-brew">Copy</button>
+        </div>
+
+        <p class="facts-line">
+          Free &amp; MIT licensed &middot; macOS 14.0+ Universal (Apple Silicon &amp; Intel) &middot; Apple Developer ID signed &amp; double-notarized &middot; App Sandbox clean &middot; 100% offline Quick Look &amp; Thumbnails. <a href="/marklook/support/#verify">Verify SHA-256 &amp; signature</a>.
+        </p>
+        <p class="facts-line" data-no-i18n id="release-checksum-line" dir="ltr">
+          v1.1.0 DMG: <code>MarkLook-1.1.0.dmg</code> (<span id="dmg-size">3.4 MiB &middot; 3,569,861 bytes</span>) &middot; SHA-256: <code id="dmg-sha256">0ac121e96cdc3da7b284e7f9af9f53503b44aad9ef231d516527639c892f35f6</code>
+        </p>
+        <p class="share-status" role="status" aria-live="polite" data-share-status></p>
+      </div>
+
+      <div class="preview-showcase" data-preview-switcher>
+        <div class="preview-tabs" role="tablist" aria-label="MarkLook Quick Look theme previews">
+          <button class="tab-btn" type="button" role="tab" aria-selected="true" data-target="light">System Light</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-target="dark">System Dark</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-target="paper">Warm Paper + Line Numbers</button>
+        </div>
+        <div class="preview-frame" role="tabpanel" data-panel="light">
+          <img src="/marklook/assets/screenshots/preview-light.png" alt="MarkLook Light Mode Quick Look preview showing YAML frontmatter, Obsidian wikilinks, tags, callouts, native HTML5 MathML integral, task list, and syntax-highlighted Rust code" width="1200" height="1340" />
+        </div>
+        <div class="preview-frame" role="tabpanel" data-panel="dark" hidden>
+          <img src="/marklook/assets/screenshots/preview-dark.png" alt="MarkLook automatic Dark Mode Quick Look preview showing dark typography, callouts, native MathML equation, and syntax-highlighted Rust code" width="1200" height="1340" loading="lazy" />
+        </div>
+        <div class="preview-frame" role="tabpanel" data-panel="paper" hidden>
+          <img src="/marklook/assets/screenshots/preview-paper.png" alt="MarkLook Warm Paper serif theme with code line numbers enabled" width="1200" height="1340" loading="lazy" />
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="visuals">
+      <h2>Formatted Finder Thumbnails and Quick Look in Action</h2>
+      <p class="section-intro">MarkLook ships both a <code>QLPreviewProvider</code> for Spacebar previews and a lightweight CoreGraphics <code>QLThumbnailProvider</code> (632 KB Universal) so Finder Icon, Column, and Gallery views render formatted pages instead of raw source text.</p>
+      <div class="media-grid">
+        <div class="media-card">
+          <figure>
+            <img src="/marklook/assets/screenshots/finder-thumbnails.png" alt="macOS Finder Icon View showing three formatted Markdown thumbnails rendered by MarkLookThumbnail.appex" width="1400" height="793" loading="lazy" />
+            <figcaption>Real CoreGraphics output from <code>MarkLookThumbnail.appex</code>: YAML frontmatter stripped for legibility, headings and callouts preserved, and theme tint synced with your preferences.</figcaption>
+          </figure>
+        </div>
+        <div class="media-card">
+          <figure>
+            <div class="video-well">
+              <video controls muted loop playsinline preload="metadata" poster="/marklook/assets/screenshots/preview-light.png" width="1280" height="800">
+                <source src="/marklook/assets/screenshots/marklook-demo.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <figcaption>MarkLook walkthrough: Finder thumbnails, System Light and Dark Quick Look previews, and Warm Paper theme with code line numbers.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="features">
+      <h2>Built for Speed, Security, and Real Markdown Workflows</h2>
+      <p class="section-intro">No bundled browser engine, no external math downloads, and no JavaScript execution inside Quick Look.</p>
+      <div class="feature-cols">
+        <div class="feature-item">
+          <h3>Obsidian &amp; GitHub Flavored Markdown</h3>
+          <p>Renders YAML frontmatter as a compact table, <code>[[Wikilinks]]</code>, <code>[[Page|Alias]]</code>, <code>==highlights==</code>, <code>#tags</code> pills, nested GitHub/Obsidian callouts, tables, footnotes, task lists, and bare-URL autolinks.</p>
+        </div>
+        <div class="feature-item">
+          <h3>Native HTML5 MathML</h3>
+          <p>Compiles inline <code>$...$</code> and display <code>$$...$$</code> LaTeX directly in Rust via <code>latex2mathml</code> into native WebKit <code>&lt;math&gt;</code> elements. Crisp equations in both Light and Dark mode with zero JavaScript.</p>
+        </div>
+        <div class="feature-item">
+          <h3>Allowlist HTML Sanitizer &amp; Strict CSP</h3>
+          <p>Drops <code>&lt;script&gt;</code>, <code>&lt;style&gt;</code>, <code>&lt;iframe&gt;</code>, <code>&lt;svg&gt;</code>, <code>on*=</code> handlers, and <code>javascript:</code> URLs, and locks every preview with a strict <code>Content-Security-Policy</code> that blocks scripts and remote tracking pixels.</p>
+        </div>
+        <div class="feature-item">
+          <h3>Three Zero-JS Themes &amp; File Drop App</h3>
+          <p>Switch between System / GitHub, Warm Paper, and High Contrast in <code>MarkLook.app</code>, adjust font size and code line numbers, or open (<code>Cmd+O</code>) and drag-and-drop any Markdown file straight into the app window.</p>
+        </div>
+        <div class="feature-item">
+          <h3>Broad Markdown Extension Support</h3>
+          <p>Handles <code>.md</code>, <code>.markdown</code>, <code>.mdown</code>, <code>.mkd</code>, <code>.mkdn</code>, <code>.mdx</code>, <code>.rmd</code>, <code>.qmd</code>, and <code>.mdc</code> (Cursor rules) with declared imported UTIs.</p>
+        </div>
+        <div class="feature-item">
+          <h3>Included CLI Tool</h3>
+          <p>Run <code>marklook-cli</code> directly from Terminal to convert any Markdown document to standalone sanitized HTML with optional <code>--theme</code> and <code>--line-numbers</code> flags.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="benchmarks">
+      <h2>Reproducible Performance &amp; Footprint</h2>
+      <p class="section-intro">Measured on macOS 27.0 (Apple M5 Max, <code>arm64</code>) using the signed Universal <code>marklook-cli</code> binary and 10 runs (+1 warmup) per fixture via <code>./scripts/benchmark.sh</code> in the repository.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Workload</th>
+              <th class="num">Input Size</th>
+              <th class="num">Median</th>
+              <th class="num">Min</th>
+              <th class="num">Throughput</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Small note</td>
+              <td class="num">34 B</td>
+              <td class="num">2.3 ms</td>
+              <td class="num">2.1 ms</td>
+              <td class="num">&mdash;</td>
+            </tr>
+            <tr>
+              <td>Feature probe (frontmatter, callouts, MathML, code, table)</td>
+              <td class="num">918 B</td>
+              <td class="num">2.5 ms</td>
+              <td class="num">2.4 ms</td>
+              <td class="num">&mdash;</td>
+            </tr>
+            <tr>
+              <td>Large spec (400 code blocks)</td>
+              <td class="num">67,889 B</td>
+              <td class="num">3.0 ms</td>
+              <td class="num">2.7 ms</td>
+              <td class="num"><strong>21.9 MiB/s</strong></td>
+            </tr>
+            <tr>
+              <td>Extra-large spec (800 code blocks)</td>
+              <td class="num">123,503 B</td>
+              <td class="num">3.3 ms</td>
+              <td class="num">3.2 ms</td>
+              <td class="num"><strong>36.0 MiB/s</strong></td>
+            </tr>
+            <tr>
+              <td>Signed Universal app bundle (<code>arm64</code> + <code>x86_64</code>)</td>
+              <td class="num">&mdash;</td>
+              <td class="num">9.9 MiB</td>
+              <td class="num">3.4 MiB DMG</td>
+              <td class="num">Zero JS</td>
+            </tr>
+            <tr>
+              <td>Signed Universal CLI binary (<code>marklook-cli</code>)</td>
+              <td class="num">&mdash;</td>
+              <td class="num">1.49 MiB</td>
+              <td class="num">1,565,552 B</td>
+              <td class="num">Native Rust</td>
+            </tr>
+            <tr>
+              <td>Finder Thumbnails (<code>QLThumbnailProvider</code>)</td>
+              <td class="num">&mdash;</td>
+              <td class="num">632 KB</td>
+              <td class="num">CoreGraphics</td>
+              <td class="num">Included</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">Numbers vary by Mac model. Run <code>./scripts/benchmark.sh</code> from <a href="https://github.com/smolkapps/marklook">smolkapps/marklook</a> to reproduce these timings on your own machine.</p>
+    </section>
+
+    <section class="band" id="guides">
+      <h2>Quick Look Setup &amp; Troubleshooting Guides</h2>
+      <div class="qa-grid">
+        <article class="qa-block">
+          <h3>How to preview Markdown in macOS Finder Quick Look</h3>
+          <ol>
+            <li>Install with <code>brew install --cask smolkapps/tap/marklook</code> or drag <code>MarkLook.app</code> from the DMG into <code>/Applications</code>.</li>
+            <li>Open <code>MarkLook.app</code> once so macOS registers both extensions.</li>
+            <li>Select any <code>.md</code> file in Finder and press <strong>Space</strong>.</li>
+          </ol>
+          <p><a href="/marklook/support/#install">Full installation guide <span class="ix" aria-hidden="true">&rarr;</span></a></p>
+        </article>
+
+        <article class="qa-block">
+          <h3>Fixing plain-text Markdown Quick Look on macOS</h3>
+          <p>When an unsigned Markdown Quick Look plugin updates, macOS quarantine flags often unregister its PlugInKit extension and revert Finder to raw plain text. MarkLook ships Apple Developer ID signed and double-notarized so updates stay registered.</p>
+          <p>If another plugin still owns <code>.md</code>, adjust extension priority in <strong>System Settings &rarr; General &rarr; Login Items &amp; Extensions &rarr; Quick Look</strong>. <a href="/marklook/support/#priority">Troubleshooting steps <span class="ix" aria-hidden="true">&rarr;</span></a></p>
+        </article>
+
+        <article class="qa-block">
+          <h3>Previewing Obsidian wikilinks, callouts, and LaTeX math in Finder</h3>
+          <p>Because Obsidian vaults are plain folders of <code>.md</code> files, MarkLook previews them directly inside Finder without opening Obsidian. Frontmatter tags, <code>[[Wikilinks]]</code>, <code>==highlights==</code>, nested <code>[!NOTE]</code>/<code>[!TIP]</code>/<code>[!BUG]</code> callouts, and <code>$...$</code> math render natively offline.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="band" id="faq">
+      <h2>Frequently Asked Questions</h2>
+      <div class="faq-list">
+        <details>
+          <summary>Is MarkLook free and open source?</summary>
+          <p>Yes. MarkLook is free to download and released under the MIT License at <a href="https://github.com/smolkapps/marklook">github.com/smolkapps/marklook</a>. Optional support is accepted via <a href="https://ko-fi.com/msmolkin">Ko-fi</a>.</p>
+        </details>
+        <details>
+          <summary>Does MarkLook send my Markdown files or filenames over the network?</summary>
+          <p>No. Both Quick Look extensions (<code>MarkLookPreview.appex</code> and <code>MarkLookThumbnail.appex</code>) and <code>marklook-cli</code> run 100% offline with zero network requests. The optional host app only performs a plain HTTPS version check against <code>smolkapps.com/api/versions/marklook.json</code> with no user or file data. See the <a href="/marklook/privacy/">Privacy Policy</a>.</p>
+        </details>
+        <details>
+          <summary>Does it work on both Apple Silicon and Intel Macs?</summary>
+          <p>Yes. Every release is a Universal binary containing native <code>arm64</code> and <code>x86_64</code> slices for macOS 14.0 Sonoma and later.</p>
+        </details>
+        <details>
+          <summary>Why is Quick Look still showing plain text after I installed MarkLook?</summary>
+          <p>Open <code>MarkLook.app</code> once from <code>/Applications</code>, then check <strong>System Settings &rarr; General &rarr; Login Items &amp; Extensions &rarr; Quick Look</strong> to make sure <em>MarkLook Preview</em> and <em>MarkLook Thumbnail</em> are checked and any competing Markdown plugin is unchecked. See the <a href="/marklook/support/#priority">Setup &amp; Troubleshooting page</a> for Terminal reset commands.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site">
+    <div class="wrap foot">
+      <span>Copyright &copy; 2026 Smolk Apps &middot; MIT License</span>
+      <nav class="foot-links" aria-label="Footer navigation">
+        <a href="/marklook/support/">Setup &amp; Support</a>
+        <a href="/marklook/privacy/">Privacy</a>
+        <a href="/marklook/llms.txt">llms.txt</a>
+        <a href="https://github.com/smolkapps/marklook">GitHub</a>
+        <a href="https://ko-fi.com/msmolkin">Support on Ko-fi</a>
+        <a href="https://smolkapps.com/">All Smolk Apps</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

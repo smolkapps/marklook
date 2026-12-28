@@ -1,0 +1,29 @@
+# MarkLook
+
+> 面向 Markdown、Obsidian 笔记与 LaTeX 数学公式的高速离线 macOS Quick Look 预览及 Finder 缩略图扩展。
+
+- 网站：https://smolkapps.com/marklook/zh/
+- 安装与支持指南：https://smolkapps.com/marklook/zh/support/
+- 隐私政策：https://smolkapps.com/marklook/zh/privacy/
+- 源代码（MIT）：https://github.com/smolkapps/marklook
+- 最新发布：https://github.com/smolkapps/marklook/releases/tag/v1.1.0
+- 直接下载（经公证的 Universal DMG）：https://github.com/smolkapps/marklook/releases/download/v1.1.0/MarkLook-1.1.0.dmg
+- SHA-256 (v1.1.0 DMG, 3,569,861 bytes / 3.4 MiB): `0ac121e96cdc3da7b284e7f9af9f53503b44aad9ef231d516527639c892f35f6`
+- Homebrew Cask：`brew install --cask smolkapps/tap/marklook`
+- 版本策略 JSON：https://smolkapps.com/api/versions/marklook.json
+
+## 核心信息（v1.1.0）
+- 平台：macOS 14.0 Sonoma 及更高版本（Universal 通用架构：`arm64` Apple Silicon + `x86_64` Intel）。
+- 价格与许可证：免费、开源（MIT 许可证）。可选赞助支持：https://ko-fi.com/msmolkin。
+- 分发与信任：Apple Developer ID 签名（`4R42A425CK`）、双重公证（`.app` 与 `.dmg`）、符合 App Sandbox 沙盒规范。
+- 架构：Rust 核心（`pulldown-cmark` 0.13、`latex2mathml`、单遍语法高亮器、白名单 HTML 净化器 + 严格 CSP）搭配原生 Swift `QLPreviewProvider`、`QLThumbnailProvider` 与 `MarkLook.app`。零 JavaScript 运行时。
+- 支持的扩展名：`.md`、`.markdown`、`.mdown`、`.mkd`、`.mkdn`、`.mdx`、`.rmd`、`.qmd`、`.mdc`。
+- Markdown 与 Obsidian 支持：GitHub Flavored Markdown 表格、任务列表、脚注、自动链接、YAML frontmatter 表格、Obsidian `[[Wikilinks]]`、`[[Page|Alias]]`、`==highlights==`、`#tags`、GitHub Alerts 与 Obsidian 嵌套 Callout 提示块（`[!NOTE]`、`[!TIP]`、`[!BUG]` 等），以及原生 HTML5 MathML（`$...$` 与 `$$...$$`）。
+- 主题：三套零 JS 主题（System / GitHub、Warm Paper、High Contrast），支持自动浅色与深色模式。
+- 安全与离线隐私：Quick Look 预览与缩略图扩展零网络请求。原始 HTML 经白名单净化器过滤，并在严格的 Content-Security-Policy（`default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none';`）下渲染。
+- 可复现基准测试（Apple M5 Max、macOS 27.0、`./scripts/benchmark.sh`，10 次运行 + 1 次预热，已签名通用 `marklook-cli`）：
+  - 简短笔记（34 B）：中位数 2.3 ms（最小 2.1 ms）
+  - 功能测试（918 B）：中位数 2.5 ms（最小 2.4 ms）
+  - 大型规范（67,889 B，400 个代码块）：中位数 3.0 ms（最小 2.7 ms，21.9 MiB/s）
+  - 超大型规范（123,503 B，800 个代码块）：中位数 3.3 ms（最小 3.2 ms，36.0 MiB/s）
+  - 已签名通用应用包：磁盘占用 9.9 MiB（DMG 3.4 MiB / 3,569,861 字节）；预览扩展 3.71 MiB；访达缩略图扩展 632 KB；通用 CLI 1.49 MiB（1,565,552 字节）。

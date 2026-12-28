@@ -14,6 +14,13 @@ extern "C" {
 #define MARKLOOK_FLAG_LINE_NUMBERS     (1u << 2)
 #define MARKLOOK_FLAG_THUMBNAIL_MODE   (1u << 3)
 
+// Preview theme encoded in bits 4..6 (0 = GitHub/System, 1 = Warm Paper, 2 = High Contrast)
+#define MARKLOOK_THEME_SHIFT           4u
+#define MARKLOOK_THEME_MASK            (0x7u << MARKLOOK_THEME_SHIFT)
+#define MARKLOOK_THEME_GITHUB          (0u << MARKLOOK_THEME_SHIFT)
+#define MARKLOOK_THEME_PAPER           (1u << MARKLOOK_THEME_SHIFT)
+#define MARKLOOK_THEME_CONTRAST        (2u << MARKLOOK_THEME_SHIFT)
+
 // Renders UTF-8 Markdown bytes into a complete UTF-8 HTML document.
 // Returns a newly allocated buffer of length *out_len (not null-terminated).
 // Free the returned pointer with marklook_free(ptr, out_len).

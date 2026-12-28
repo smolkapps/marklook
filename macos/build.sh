@@ -4,13 +4,14 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 CORE_DIR="$ROOT_DIR/core"
 MACOS_DIR="$ROOT_DIR/macos"
-BUILD_DIR="$ROOT_DIR/build"
+BUILD_DIR="${MARKLOOK_BUILD_DIR:-$ROOT_DIR/build}"
+CARGO_TARGET_ROOT="${CARGO_TARGET_DIR:-$CORE_DIR/target}"
 APP_BUNDLE="$BUILD_DIR/MarkLook.app"
 PREVIEW_APPEX="$APP_BUNDLE/Contents/PlugIns/MarkLookPreview.appex"
 THUMB_APPEX="$APP_BUNDLE/Contents/PlugIns/MarkLookThumbnail.appex"
 
-VERSION="${MARKLOOK_VERSION:-1.0.0}"
-BUILD_NUM="${MARKLOOK_BUILD:-1}"
+VERSION="${MARKLOOK_VERSION:-1.1.0}"
+BUILD_NUM="${MARKLOOK_BUILD:-2}"
 UNIVERSAL="${UNIVERSAL:-1}"
 SKIP_SIGN="${SKIP_SIGN:-0}"
 CARGO_JOBS="${CARGO_BUILD_JOBS:-2}"
@@ -39,7 +40,7 @@ fi
 
 ENCODED_REMAP="$(printf '%s\x1f%s' "--remap-path-prefix=$HOME=/build" "--remap-path-prefix=$ROOT_DIR=/src")"
 
-echo "==> Preparing bundle directories"
+echo "==> Preparing bundle directories ($BUILD_DIR)"
 rm -rf "$APP_BUNDLE" "$BUILD_DIR/slices"
 mkdir -p \
   "$BUILD_DIR/slices" \
@@ -66,12 +67,13 @@ for ARCH in "${ARCHS[@]}"; do
   echo "==> Building Rust core ($RUST_TARGET, release)"
   (
     cd "$CORE_DIR"
+    CARGO_TARGET_DIR="$CARGO_TARGET_ROOT" \
     MACOSX_DEPLOYMENT_TARGET=14.0 \
     CARGO_ENCODED_RUSTFLAGS="$ENCODED_REMAP" \
     cargo build --release --target "$RUST_TARGET" --jobs "$CARGO_JOBS"
   )
 
-  RUST_LIB_DIR="$CORE_DIR/target/$RUST_TARGET/release"
+  RUST_LIB_DIR="$CARGO_TARGET_ROOT/$RUST_TARGET/release"
   CLI_SLICE="$BUILD_DIR/slices/marklook-cli-$ARCH"
   cp "$RUST_LIB_DIR/marklook-cli" "$CLI_SLICE"
   strip -S -x "$CLI_SLICE"
@@ -89,7 +91,8 @@ for ARCH in "${ARCHS[@]}"; do
   APP_SLICE="$BUILD_DIR/slices/MarkLook-$ARCH"
   echo "==> Compiling MarkLook host app ($ARCH)"
   swiftc "${COMMON_SWIFT_FLAGS[@]}" \
-    -framework AppKit -framework SwiftUI -framework WebKit -framework Foundation \
+    -framework AppKit -framework SwiftUI -framework WebKit -framework UniformTypeIdentifiers -framework Foundation \
+    "$MACOS_DIR/Shared/MarkLookSettings.swift" \
     "$MACOS_DIR/Shared/MarkLookBridge.swift" \
     "$MACOS_DIR/Shared/VersionPolicy.swift" \
     "$MACOS_DIR/App/MarkLookApp.swift" \
@@ -104,6 +107,7 @@ for ARCH in "${ARCHS[@]}"; do
     -application-extension \
     -framework AppKit -framework QuickLookUI -framework UniformTypeIdentifiers -framework Foundation \
     -Xlinker -e -Xlinker _NSExtensionMain \
+    "$MACOS_DIR/Shared/MarkLookSettings.swift" \
     "$MACOS_DIR/Shared/MarkLookBridge.swift" \
     "$MACOS_DIR/PreviewExtension/PreviewProvider.swift" \
     -o "$PREVIEW_SLICE"
@@ -112,11 +116,14 @@ for ARCH in "${ARCHS[@]}"; do
 
   THUMB_SLICE="$BUILD_DIR/slices/MarkLookThumbnail-$ARCH"
   echo "==> Compiling MarkLookThumbnail.appex ($ARCH)"
-  swiftc "${COMMON_SWIFT_FLAGS[@]}" \
+  swiftc -O \
+    -target "$SWIFT_TARGET" \
+    -sdk "$SDK_PATH" \
     -parse-as-library \
     -application-extension \
     -framework AppKit -framework CoreGraphics -framework QuickLookThumbnailing -framework Foundation \
     -Xlinker -e -Xlinker _NSExtensionMain \
+    "$MACOS_DIR/Shared/MarkLookSettings.swift" \
     "$MACOS_DIR/ThumbnailExtension/ThumbnailProvider.swift" \
     -o "$THUMB_SLICE"
   strip -S -x "$THUMB_SLICE"
@@ -178,9 +185,135 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
   <key>LSMultipleInstancesProhibited</key>
   <true/>
   <key>NSHumanReadableCopyright</key>
-  <string>Copyright © 2025 Smolk Apps. All rights reserved.</string>
+  <string>Copyright © 2026 Smolk Apps. All rights reserved.</string>
   <key>NSHighResolutionCapable</key>
   <true/>
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Markdown Document</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>net.daringfireball.markdown</string>
+        <string>public.markdown</string>
+        <string>com.mdxjs.mdx</string>
+        <string>com.rstudio.rmarkdown</string>
+        <string>org.quarto.qmarkdown</string>
+        <string>com.cursor.mdc</string>
+      </array>
+    </dict>
+  </array>
+  <key>UTImportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>net.daringfireball.markdown</string>
+      <key>UTTypeDescription</key>
+      <string>Markdown Document</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.plain-text</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>md</string>
+          <string>markdown</string>
+          <string>mdown</string>
+          <string>mkd</string>
+          <string>mkdn</string>
+        </array>
+        <key>public.mime-type</key>
+        <array>
+          <string>text/markdown</string>
+          <string>text/x-markdown</string>
+        </array>
+      </dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>com.mdxjs.mdx</string>
+      <key>UTTypeDescription</key>
+      <string>MDX Document</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>net.daringfireball.markdown</string>
+        <string>public.plain-text</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>mdx</string>
+        </array>
+        <key>public.mime-type</key>
+        <array>
+          <string>text/mdx</string>
+        </array>
+      </dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>com.rstudio.rmarkdown</string>
+      <key>UTTypeDescription</key>
+      <string>R Markdown Document</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>net.daringfireball.markdown</string>
+        <string>public.plain-text</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>rmd</string>
+          <string>Rmd</string>
+        </array>
+      </dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>org.quarto.qmarkdown</string>
+      <key>UTTypeDescription</key>
+      <string>Quarto Markdown Document</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>net.daringfireball.markdown</string>
+        <string>public.plain-text</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>qmd</string>
+        </array>
+      </dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>com.cursor.mdc</string>
+      <key>UTTypeDescription</key>
+      <string>Cursor Rules Markdown Document</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>net.daringfireball.markdown</string>
+        <string>public.plain-text</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>mdc</string>
+        </array>
+      </dict>
+    </dict>
+  </array>
 </dict>
 </plist>
 PLIST
@@ -190,8 +323,10 @@ SUPPORTED_UTIS='      <string>net.daringfireball.markdown</string>
       <string>com.unknown.md</string>
       <string>io.typora.markdown</string>
       <string>net.ia.markdown</string>
+      <string>com.mdxjs.mdx</string>
       <string>com.rstudio.rmarkdown</string>
       <string>org.quarto.qmarkdown</string>
+      <string>com.cursor.mdc</string>
       <string>org.apiblueprint.file</string>
       <string>dyn.ah62d4rv4ge8043a</string>'
 
@@ -223,7 +358,7 @@ cat > "$PREVIEW_APPEX/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key>
   <string>14.0</string>
   <key>NSHumanReadableCopyright</key>
-  <string>Copyright © 2025 Smolk Apps. All rights reserved.</string>
+  <string>Copyright © 2026 Smolk Apps. All rights reserved.</string>
   <key>NSExtension</key>
   <dict>
     <key>NSExtensionAttributes</key>
@@ -272,7 +407,7 @@ cat > "$THUMB_APPEX/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key>
   <string>14.0</string>
   <key>NSHumanReadableCopyright</key>
-  <string>Copyright © 2025 Smolk Apps. All rights reserved.</string>
+  <string>Copyright © 2026 Smolk Apps. All rights reserved.</string>
   <key>NSExtension</key>
   <dict>
     <key>NSExtensionAttributes</key>
@@ -301,6 +436,8 @@ cat > "$BUILD_DIR/app.entitlements" <<'ENT'
   <key>com.apple.security.app-sandbox</key>
   <true/>
   <key>com.apple.security.network.client</key>
+  <true/>
+  <key>com.apple.security.files.user-selected.read-only</key>
   <true/>
   <key>com.apple.security.application-groups</key>
   <array>

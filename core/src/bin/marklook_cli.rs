@@ -1,5 +1,6 @@
 use marklook_core::render::{
-    render_document, RenderConfig, FLAG_LINE_NUMBERS, FLAG_SHOW_FOOTER, FLAG_SHOW_FRONTMATTER,
+    render_document, RenderConfig, Theme, FLAG_LINE_NUMBERS, FLAG_SHOW_FOOTER,
+    FLAG_SHOW_FRONTMATTER, THEME_CONTRAST, THEME_GITHUB, THEME_PAPER,
 };
 use std::env;
 use std::fs;
@@ -7,7 +8,7 @@ use std::io::{self, Read, Write};
 use std::process;
 
 fn main() {
-    let mut flags = FLAG_SHOW_FOOTER | FLAG_SHOW_FRONTMATTER;
+    let mut flags = FLAG_SHOW_FOOTER | FLAG_SHOW_FRONTMATTER | THEME_GITHUB;
     let mut font_size: u16 = 15;
     let mut file_path: Option<String> = None;
 
@@ -22,25 +23,42 @@ fn main() {
                     font_size = v.parse().unwrap_or(15);
                 }
             }
+            "--theme" => {
+                if let Some(v) = args.next() {
+                    flags &= !(0x7 << 4);
+                    flags |= match v.to_ascii_lowercase().as_str() {
+                        "paper" | "warm" | "warm-paper" => THEME_PAPER,
+                        "contrast" | "high-contrast" => THEME_CONTRAST,
+                        _ => THEME_GITHUB,
+                    };
+                }
+            }
+            "--version" => {
+                println!("marklook-cli {}", env!("CARGO_PKG_VERSION"));
+                return;
+            }
             "-h" | "--help" => {
-                eprintln!("MarkLook CLI by SmolkApps\nUsage: marklook-cli [--no-footer] [--no-frontmatter] [--line-numbers] [--font-size N] [file.md]");
+                eprintln!(
+                    "MarkLook CLI {} by SmolkApps\nUsage: marklook-cli [--no-footer] [--no-frontmatter] [--line-numbers] [--font-size N] [--theme github|paper|contrast] [file.md]",
+                    env!("CARGO_PKG_VERSION")
+                );
                 return;
             }
             other => file_path = Some(other.to_string()),
         }
     }
 
-    let input = match file_path {
-        Some(path) => match fs::read_to_string(&path) {
-            Ok(s) => s,
+    let raw_bytes = match file_path {
+        Some(path) => match fs::read(&path) {
+            Ok(b) => b,
             Err(e) => {
                 eprintln!("marklook-cli: failed to read {path}: {e}");
                 process::exit(1);
             }
         },
         None => {
-            let mut buf = String::new();
-            if let Err(e) = io::stdin().read_to_string(&mut buf) {
+            let mut buf = Vec::new();
+            if let Err(e) = io::stdin().read_to_end(&mut buf) {
                 eprintln!("marklook-cli: failed to read stdin: {e}");
                 process::exit(1);
             }
@@ -48,7 +66,13 @@ fn main() {
         }
     };
 
-    let html = render_document(&input, RenderConfig::from_flags(flags, font_size));
+    let input = String::from_utf8_lossy(&raw_bytes);
+    let mut cfg = RenderConfig::from_flags(flags, font_size);
+    let _ = Theme::GitHub; // ensure Theme import stays wired
+    if font_size == 0 {
+        cfg.base_font_size = 15;
+    }
+    let html = render_document(&input, cfg);
     let mut stdout = io::stdout().lock();
     let _ = stdout.write_all(html.as_bytes());
 }

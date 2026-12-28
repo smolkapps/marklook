@@ -1,0 +1,29 @@
+# MarkLook
+
+> Extensões rápidas e offline de Visualização Rápida (Quick Look) e miniaturas do Finder no macOS para Markdown, notas do Obsidian e matemática em LaTeX.
+
+- Site: https://smolkapps.com/marklook/pt/
+- Guia de instalação e suporte: https://smolkapps.com/marklook/pt/support/
+- Privacidade: https://smolkapps.com/marklook/pt/privacy/
+- Código-fonte (MIT): https://github.com/smolkapps/marklook
+- Última versão: https://github.com/smolkapps/marklook/releases/tag/v1.1.0
+- Download direto (DMG Universal notarizado): https://github.com/smolkapps/marklook/releases/download/v1.1.0/MarkLook-1.1.0.dmg
+- SHA-256 (v1.1.0 DMG, 3,569,861 bytes / 3.4 MiB): `0ac121e96cdc3da7b284e7f9af9f53503b44aad9ef231d516527639c892f35f6`
+- Homebrew Cask: `brew install --cask smolkapps/tap/marklook`
+- JSON de política de versões: https://smolkapps.com/api/versions/marklook.json
+
+## Fatos principais (v1.1.0)
+- Plataforma: macOS 14.0 Sonoma ou posterior (Universal `arm64` Apple Silicon + `x86_64` Intel).
+- Preço e licença: Gratuito e de código aberto (Licença MIT). Apoio opcional em https://ko-fi.com/msmolkin.
+- Distribuição e confiança: Assinado com Apple Developer ID (`4R42A425CK`), dupla notarização (`.app` e `.dmg`) e em conformidade com o App Sandbox.
+- Arquitetura: Núcleo em Rust (`pulldown-cmark` 0.13, `latex2mathml`, realçador de sintaxe em passagem única, sanitizador HTML por lista de permissão + CSP rigorosa) combinado com `QLPreviewProvider`, `QLThumbnailProvider` e `MarkLook.app` nativos em Swift. Sem runtime JavaScript.
+- Extensões compatíveis: `.md`, `.markdown`, `.mdown`, `.mkd`, `.mkdn`, `.mdx`, `.rmd`, `.qmd`, `.mdc`.
+- Suporte a Markdown e Obsidian: Tabelas de GitHub Flavored Markdown, listas de tarefas, notas de rodapé, links automáticos, tabela de frontmatter YAML, `[[Wikilinks]]`, `[[Page|Alias]]`, `==highlights==`, `#tags` do Obsidian, alertas do GitHub e callouts aninhados do Obsidian (`[!NOTE]`, `[!TIP]`, `[!BUG]`, etc.), e HTML5 MathML nativo (`$...$` e `$$...$$`).
+- Temas: Três temas sem JS (Sistema / GitHub, Papel quente, Alto contraste) com modo Claro e Escuro automático.
+- Segurança e privacidade offline: As extensões de Visualização Rápida e miniaturas não fazem nenhuma requisição de rede. O HTML bruto é filtrado por um sanitizador por lista de permissão e renderizado sob uma Content-Security-Policy rigorosa (`default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none';`).
+- Benchmarks reproduzíveis (Apple M5 Max, macOS 27.0, `./scripts/benchmark.sh`, 10 execuções + 1 aquecimento, `marklook-cli` universal assinado):
+  - Nota curta (34 B): mediana 2.3 ms (mín. 2.1 ms)
+  - Teste de recursos (918 B): mediana 2.5 ms (mín. 2.4 ms)
+  - Especificação grande (67,889 B, 400 blocos de código): mediana 3.0 ms (mín. 2.7 ms, 21.9 MiB/s)
+  - Especificação extragrande (123,503 B, 800 blocos de código): mediana 3.3 ms (mín. 3.2 ms, 36.0 MiB/s)
+  - Pacote universal assinado: 9.9 MiB em disco (DMG de 3.4 MiB / 3,569,861 bytes); extensão de pré-visualização: 3.71 MiB; extensão de miniaturas do Finder: 632 KB; CLI universal: 1.49 MiB (1,565,552 bytes).

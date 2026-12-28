@@ -1,0 +1,29 @@
+# MarkLook
+
+> Швидкі офлайн-розширення Швидкого перегляду (Quick Look) і мініатюр Finder для macOS для Markdown, нотаток Obsidian і формул LaTeX.
+
+- Вебсайт: https://smolkapps.com/marklook/uk/
+- Посібник із налаштування та підтримки: https://smolkapps.com/marklook/uk/support/
+- Конфіденційність: https://smolkapps.com/marklook/uk/privacy/
+- Вихідний код (MIT): https://github.com/smolkapps/marklook
+- Останній реліз: https://github.com/smolkapps/marklook/releases/tag/v1.1.0
+- Пряме завантаження (нотаризований Universal DMG): https://github.com/smolkapps/marklook/releases/download/v1.1.0/MarkLook-1.1.0.dmg
+- SHA-256 (v1.1.0 DMG, 3,569,861 bytes / 3.4 MiB): `0ac121e96cdc3da7b284e7f9af9f53503b44aad9ef231d516527639c892f35f6`
+- Homebrew Cask: `brew install --cask smolkapps/tap/marklook`
+- JSON політики версій: https://smolkapps.com/api/versions/marklook.json
+
+## Ключові факти (v1.1.0)
+- Платформа: macOS 14.0 Sonoma або новіша (Universal `arm64` Apple Silicon + `x86_64` Intel).
+- Ціна та ліцензія: безкоштовно, відкритий код (ліцензія MIT). Необов'язкова підтримка на https://ko-fi.com/msmolkin.
+- Поширення та довіра: підпис Apple Developer ID (`4R42A425CK`), подвійна нотаризація (`.app` і `.dmg`), повна відповідність App Sandbox.
+- Архітектура: ядро на Rust (`pulldown-cmark` 0.13, `latex2mathml`, однопрохідне підсвічування синтаксису, HTML-санітайзер за білим списком + сувора CSP) у парі з нативними Swift `QLPreviewProvider`, `QLThumbnailProvider` і `MarkLook.app`. Без середовища виконання JavaScript.
+- Підтримувані розширення: `.md`, `.markdown`, `.mdown`, `.mkd`, `.mkdn`, `.mdx`, `.rmd`, `.qmd`, `.mdc`.
+- Підтримка Markdown та Obsidian: таблиці GitHub Flavored Markdown, списки завдань, примітки, автопосилання, таблиця YAML frontmatter, Obsidian `[[Wikilinks]]`, `[[Page|Alias]]`, `==highlights==`, `#tags`, GitHub Alerts і вкладені виноски Obsidian (`[!NOTE]`, `[!TIP]`, `[!BUG]` тощо), а також нативний HTML5 MathML (`$...$` і `$$...$$`).
+- Теми: три теми без JS (Системна / GitHub, Теплий папір, Висока контрастність) з автоматичним світлим і темним режимом.
+- Безпека й офлайн-конфіденційність: розширення Швидкого перегляду та мініатюр не виконують жодних мережевих запитів. Сирий HTML фільтрується через санітайзер за білим списком і рендериться під суворою політикою Content-Security-Policy (`default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none';`).
+- Відтворювані вимірювання (Apple M5 Max, macOS 27.0, `./scripts/benchmark.sh`, 10 прогонів + 1 прогрів, підписаний універсальний `marklook-cli`):
+  - Коротка нотатка (34 B): медіана 2.3 ms (мін. 2.1 ms)
+  - Тест функцій (918 B): медіана 2.5 ms (мін. 2.4 ms)
+  - Велика специфікація (67,889 B, 400 блоків коду): медіана 3.0 ms (мін. 2.7 ms, 21.9 MiB/s)
+  - Надвелика специфікація (123,503 B, 800 блоків коду): медіана 3.3 ms (мін. 3.2 ms, 36.0 MiB/s)
+  - Підписаний універсальний пакет: 9.9 MiB на диску (DMG 3.4 MiB / 3,569,861 байт); розширення перегляду: 3.71 MiB; розширення мініатюр Finder: 632 KB; універсальний CLI: 1.49 MiB (1,565,552 байти).

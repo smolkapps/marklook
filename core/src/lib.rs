@@ -1,5 +1,6 @@
 pub mod highlight;
 pub mod render;
+pub mod sanitize;
 
 use render::{render_document, RenderConfig};
 use std::slice;
@@ -56,7 +57,10 @@ pub unsafe extern "C" fn marklook_free(ptr: *mut u8, len: usize) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use render::{FLAG_LINE_NUMBERS, FLAG_SHOW_FOOTER, FLAG_SHOW_FRONTMATTER};
+    use render::{
+        FLAG_LINE_NUMBERS, FLAG_SHOW_FOOTER, FLAG_SHOW_FRONTMATTER, THEME_CONTRAST, THEME_GITHUB,
+        THEME_PAPER,
+    };
 
     #[test]
     fn renders_obsidian_wikilinks_and_highlights() {
@@ -75,38 +79,211 @@ mod tests {
         assert!(html.contains("<math"));
         assert!(html.contains("<mfrac>"));
         assert!(!html.contains("<script"));
+        assert!(html.contains("Content-Security-Policy"));
+        assert!(html.contains("default-src 'none'"));
     }
 
     #[test]
-    fn renders_yaml_frontmatter_and_respects_toggle() {
-        let md = "---\ntitle: Hello\ntags: [a, b]\n---\n\n# Heading\n";
+    fn renders_yaml_frontmatter_edge_cases() {
+        let md = r#"---
+# comment ignored
+title: "Hello: World"
+tags:
+  - obsidian
+  - quick-look
+aliases: [Alpha, "Beta Note"]
+description: |
+  First summary line
+  Second summary line
+summary: >
+  Folded line one
+  folded line two
+---
+
+# Heading
+"#;
         let with_fm = render_document(md, RenderConfig::default());
         assert!(with_fm.contains("class=\"ml-frontmatter\""));
-        assert!(with_fm.contains("<th>title</th><td>Hello</td>"));
+        assert!(with_fm.contains("<th>title</th><td>Hello: World</td>"));
+        assert!(with_fm.contains("<span class=\"ml-fm-tag\">obsidian</span>"));
+        assert!(with_fm.contains("<span class=\"ml-fm-tag\">quick-look</span>"));
+        assert!(with_fm.contains("<th>aliases</th><td>Alpha, Beta Note</td>"));
+        assert!(with_fm.contains("First summary line<br />Second summary line"));
+        assert!(with_fm.contains("Folded line one folded line two"));
 
         let no_fm = render_document(md, RenderConfig::from_flags(0, 15));
         assert!(!no_fm.contains("class=\"ml-frontmatter\""));
+
+        let empty_fm = "---\n# only comment\n---\n\nBody\n";
+        let empty_html = render_document(empty_fm, RenderConfig::default());
+        assert!(!empty_html.contains("class=\"ml-frontmatter\""));
     }
 
     #[test]
-    fn renders_gfm_and_obsidian_callouts() {
-        let md = "> [!NOTE]\n> GFM note.\n\n> [!BUG] Crash\n> Obsidian bug callout.\n";
+    fn renders_gfm_and_nested_obsidian_callouts() {
+        let md = "> [!NOTE]\n> GFM note.\n\n> [!BUG] Crash\n> Obsidian bug callout.\n\n> Outer\n> > [!TIP]\n> > Nested tip.\n\n> [!INFO]\n";
         let html = render_document(md, RenderConfig::default());
-        assert!(html.contains("ml-callout-note"));
-        assert!(html.contains("ml-callout-caution"));
-        assert!(html.contains("Crash"));
+        let article = html.split("<article class=\"ml-doc\">").nth(1).unwrap();
+        assert!(article.contains("<blockquote class=\"ml-callout ml-callout-note\">"));
+        assert!(article.contains("<blockquote class=\"ml-callout ml-callout-caution\"><div class=\"ml-callout-title\">Crash</div>"));
+        assert!(article.contains("<blockquote class=\"ml-callout ml-callout-tip\">"));
+        assert!(article.contains("Nested tip."));
+        assert!(article.contains("<div class=\"ml-callout-title\">Info</div>"));
+        // Empty callout should not leave dangling empty <p></p>
+        assert!(!article.contains("<div class=\"ml-callout-title\">Info</div>\n<p></p>"));
     }
 
     #[test]
-    fn highlights_code_and_supports_line_numbers() {
-        let md = "```rust\nfn main() { let x = 42; }\n```\n";
-        let html = render_document(
-            md,
-            RenderConfig::from_flags(FLAG_SHOW_FOOTER | FLAG_SHOW_FRONTMATTER | FLAG_LINE_NUMBERS, 15),
+    fn blocks_all_xss_vectors_and_preserves_benign_html() {
+        let md = r#"
+<script>alert('block')</script>
+Inline <SCRIPT>alert('inline')</SCRIPT> safe text.
+<img src="x" onerror="alert(1)" alt="pic">
+<svg onload="alert(2)"><script>alert(3)</script></svg>
+<iframe src="https://evil.example">fallback</iframe>
+<style>body { display: none; }</style>
+<object data="evil.swf"></object>
+<embed src="evil.swf">
+<form action="https://evil.example"><input name="x"></form>
+<meta http-equiv="refresh" content="0;url=https://evil.example">
+<base href="https://evil.example/">
+<a href="javascript:alert(1)" onclick="alert(2)">bad raw link</a>
+<a href="&#106;&#97;vascript:alert(3)">entity js</a>
+
+[md js](JaVaScRiPt:alert(4))
+[md tab js](<java&#9;script:alert(5)>)
+[md vb](vbscript:msgbox(1))
+[md data](data:text/html,<script>alert(6)</script>)
+![bad svg](data:image/svg+xml;base64,PHN2Zz4=)
+![ok png](data:image/png;base64,iVBORw0KGgo=)
+
+<embed src="after.swf"><details open><summary>Release Notes</summary><p>Clean HTML works.</p></details>
+"#;
+        let html = render_document(md, RenderConfig::default());
+        let lower = html.to_ascii_lowercase();
+        assert!(!lower.contains("<script"));
+        assert!(!lower.contains("alert("));
+        assert!(!lower.contains("onerror"));
+        assert!(!lower.contains("onclick"));
+        assert!(!lower.contains("onload"));
+        assert!(!lower.contains("<svg"));
+        assert!(!lower.contains("<iframe"));
+        assert!(!lower.contains("<object"));
+        assert!(!lower.contains("<embed"));
+        assert!(!lower.contains("<form"));
+        assert!(!lower.contains("<base"));
+        assert!(!lower.contains("http-equiv=\"refresh\""));
+        assert!(!lower.contains("body { display: none"));
+        assert!(!lower.contains("javascript:"));
+        assert!(!lower.contains("vbscript:"));
+        assert!(!lower.contains("data:text/html"));
+        assert!(!lower.contains("data:image/svg+xml"));
+        // Benign raster data URI & details/summary survive cleanly
+        assert!(html.contains("src=\"data:image/png;base64,iVBORw0KGgo=\""));
+        assert!(html.contains("<details open=\"\"><summary>Release Notes</summary>"));
+        assert!(html.contains("Clean HTML works."));
+
+        // JS `<` comparison inside <script> must not swallow following benign content
+        let js_lt = render_document(
+            "<script>if (a < b) { alert(1); }</script>\n\nAfter script **visible**.",
+            RenderConfig::default(),
         );
-        assert!(html.contains("tok-kw"));
-        assert!(html.contains("tok-num"));
-        assert!(html.contains("ml-line"));
+        assert!(!js_lt.contains("<script"));
+        assert!(!js_lt.contains("alert(1)"));
+        assert!(js_lt.contains("After script <strong>visible</strong>."));
+
+        // Inline <script> wrapping Markdown link must not emit stray <a>
+        let inline_script = render_document(
+            "Before <script>var u = [x](https://evil.example);</script> after.",
+            RenderConfig::default(),
+        );
+        assert!(!inline_script.contains("evil.example"));
+        assert!(inline_script.contains("Before"));
+        assert!(inline_script.contains("after."));
+    }
+
+    #[test]
+    fn escapes_image_alt_with_inline_formatting_and_quotes() {
+        let md = r#"![A **bold** ==highlighted== `code "quoted"` <tag> alt](diagram.png "My \"Title\"")"#;
+        let html = render_document(md, RenderConfig::default());
+        assert!(html.contains(
+            "<img src=\"diagram.png\" title=\"My &quot;Title&quot;\" alt=\"A bold ==highlighted== code &quot;quoted&quot; &lt;tag&gt; alt\" />"
+        ));
+        // Must NEVER leak <strong>, <mark>, or <code class="..."> inside alt="..."
+        assert!(!html.contains("alt=\"<"));
+        assert!(!html.contains("ml-inline-code\""));
+    }
+
+    #[test]
+    fn renders_obsidian_tags_without_false_positives() {
+        let md = r#"
+# Heading Not A Tag
+
+Working on #obsidian and #project/marklook and #macOS-26 and #日本語.
+Do NOT tag hex colors #fff, #0969da, #1f2328, #ff00aa80, issue #42, URL https://example.com/#section, or `#code-tag`.
+"#;
+        let html = render_document(md, RenderConfig::default());
+        assert!(html.contains("<span class=\"ml-tag\">#obsidian</span>"));
+        assert!(html.contains("<span class=\"ml-tag\">#project/marklook</span>"));
+        assert!(html.contains("<span class=\"ml-tag\">#macOS-26</span>"));
+        assert!(html.contains("<span class=\"ml-tag\">#日本語</span>"));
+        // None of the false positives may become .ml-tag
+        assert!(!html.contains("<span class=\"ml-tag\">#fff</span>"));
+        assert!(!html.contains("<span class=\"ml-tag\">#0969da</span>"));
+        assert!(!html.contains("<span class=\"ml-tag\">#1f2328</span>"));
+        assert!(!html.contains("<span class=\"ml-tag\">#ff00aa80</span>"));
+        assert!(!html.contains("<span class=\"ml-tag\">#42</span>"));
+        assert!(!html.contains("<span class=\"ml-tag\">#section</span>"));
+        assert!(!html.contains("<span class=\"ml-tag\">#code-tag</span>"));
+        // Bare URL autolink works cleanly
+        assert!(html.contains("<a href=\"https://example.com/#section\">https://example.com/#section</a>"));
+    }
+
+    #[test]
+    fn supports_zero_js_themes_and_line_numbers() {
+        let md = "```rust\nfn main() { let x = 42; }\n```\n";
+        let gh = render_document(
+            md,
+            RenderConfig::from_flags(
+                FLAG_SHOW_FOOTER | FLAG_SHOW_FRONTMATTER | FLAG_LINE_NUMBERS | THEME_GITHUB,
+                15,
+            ),
+        );
+        assert!(gh.contains("data-theme=\"github\""));
+        assert!(gh.contains("tok-kw"));
+        assert!(gh.contains("tok-num"));
+        assert!(gh.contains("ml-line"));
+
+        let paper = render_document(md, RenderConfig::from_flags(THEME_PAPER, 15));
+        assert!(paper.contains("data-theme=\"paper\""));
+        assert!(paper.contains("#faf7f0"));
+
+        let contrast = render_document(md, RenderConfig::from_flags(THEME_CONTRAST, 15));
+        assert!(contrast.contains("data-theme=\"contrast\""));
+        assert!(contrast.contains("#0044cc"));
+    }
+
+    #[test]
+    fn handles_unicode_cjk_rtl_and_utf8_in_code_blocks() {
+        let md = "# 日本語とעברית والعربية\n\n```\nplain code café 日本語 🚀\n```\n\n```rust\nlet s = \"escaped \\é and \\日本語\";\n```\n";
+        let html = render_document(md, RenderConfig::default());
+        assert!(html.contains("日本語とעברית والعربية"));
+        assert!(html.contains("plain code café 日本語 🚀"));
+        assert!(html.contains("escaped \\é and \\日本語"));
+    }
+
+    #[test]
+    fn handles_gfm_tasklists_and_large_200kb_doc() {
+        let mut md = String::from("# Benchmark\n\n- [x] Done\n- [ ] Todo\n\n");
+        let chunk = "## Section\n\nSee [[Note|Link]] with ==highlight== and #rust at https://smolkapps.com/marklook/.\n\n```rust\nfn fib(n: u64) -> u64 { if n < 2 { n } else { fib(n-1) + fib(n-2) } }\n```\n\n";
+        while md.len() < 205_000 {
+            md.push_str(chunk);
+        }
+        let html = render_document(&md, RenderConfig::default());
+        assert!(html.len() > 200_000);
+        assert!(html.contains("type=\"checkbox\" checked disabled"));
+        assert!(html.contains("type=\"checkbox\" disabled"));
+        assert!(html.contains("href=\"https://smolkapps.com/marklook/\""));
     }
 
     #[test]
@@ -121,16 +298,18 @@ mod tests {
     }
 
     #[test]
-    fn strips_script_tags_and_handles_ffi_roundtrip() {
-        let md = "<script>alert(1)</script>\n\n# Safe";
+    fn ffi_handles_non_utf8_lossy_and_script_stripping() {
+        let mut raw = b"<script>alert(1)</script>\n\n# Safe ".to_vec();
+        raw.extend_from_slice(&[0xff, 0xfe]);
         let mut out_len: usize = 0;
         unsafe {
-            let ptr = marklook_render_html(md.as_ptr(), md.len(), FLAG_SHOW_FOOTER, 15, &mut out_len);
+            let ptr = marklook_render_html(raw.as_ptr(), raw.len(), FLAG_SHOW_FOOTER, 15, &mut out_len);
             assert!(!ptr.is_null());
             let slice = slice::from_raw_parts(ptr, out_len);
             let s = std::str::from_utf8(slice).unwrap();
-            assert!(!s.contains("<script>"));
-            assert!(s.contains("<h1>Safe</h1>"));
+            assert!(!s.contains("<script"));
+            assert!(s.contains("<h1>Safe "));
+            assert!(s.contains('\u{FFFD}'));
             marklook_free(ptr, out_len);
         }
     }
