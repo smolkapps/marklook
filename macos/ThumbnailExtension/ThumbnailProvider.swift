@@ -26,10 +26,14 @@ class ThumbnailProvider: QLThumbnailProvider {
     }
 
     private static func loadPreviewSnippet(url: URL) -> String {
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return "" }
-        defer { try? handle.close() }
-        let data = (try? handle.read(upToCount: 8192)) ?? Data()
-        return String(decoding: data, as: UTF8.self)
+        guard let result = try? SafeFileReader.readRegularFile(
+            at: url,
+            maxBytes: 8192,
+            truncateIfLarger: true
+        ) else {
+            return ""
+        }
+        return String(decoding: result.data, as: UTF8.self)
     }
 
     private static func cleanInlineMarkdown(_ line: String) -> String {

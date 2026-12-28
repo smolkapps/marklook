@@ -10,8 +10,8 @@ APP_BUNDLE="$BUILD_DIR/MarkLook.app"
 PREVIEW_APPEX="$APP_BUNDLE/Contents/PlugIns/MarkLookPreview.appex"
 THUMB_APPEX="$APP_BUNDLE/Contents/PlugIns/MarkLookThumbnail.appex"
 
-VERSION="${MARKLOOK_VERSION:-1.1.3}"
-BUILD_NUM="${MARKLOOK_BUILD:-6}"
+VERSION="${MARKLOOK_VERSION:-1.1.4}"
+BUILD_NUM="${MARKLOOK_BUILD:-7}"
 UNIVERSAL="${UNIVERSAL:-1}"
 MAS="${MAS:-0}"
 SKIP_SIGN="${SKIP_SIGN:-0}"
@@ -125,6 +125,7 @@ for ARCH in "${ARCHS[@]}"; do
   APP_SWIFT_SOURCES=(
     "$MACOS_DIR/Shared/MarkLookSettings.swift"
     "$MACOS_DIR/Shared/MarkLookBridge.swift"
+    "$MACOS_DIR/Shared/SafeFileReader.swift"
     "$MACOS_DIR/App/MarkLookApp.swift"
   )
   if [[ "$MAS" == "1" ]]; then
@@ -151,6 +152,7 @@ for ARCH in "${ARCHS[@]}"; do
     -Xlinker -e -Xlinker _NSExtensionMain \
     "$MACOS_DIR/Shared/MarkLookSettings.swift" \
     "$MACOS_DIR/Shared/MarkLookBridge.swift" \
+    "$MACOS_DIR/Shared/SafeFileReader.swift" \
     "$MACOS_DIR/PreviewExtension/PreviewProvider.swift" \
     -o "$PREVIEW_SLICE"
   strip -S -x "$PREVIEW_SLICE"
@@ -166,6 +168,7 @@ for ARCH in "${ARCHS[@]}"; do
     -framework AppKit -framework CoreGraphics -framework QuickLookThumbnailing -framework Foundation \
     -Xlinker -e -Xlinker _NSExtensionMain \
     "$MACOS_DIR/Shared/MarkLookSettings.swift" \
+    "$MACOS_DIR/Shared/SafeFileReader.swift" \
     "$MACOS_DIR/ThumbnailExtension/ThumbnailProvider.swift" \
     -o "$THUMB_SLICE"
   strip -S -x "$THUMB_SLICE"

@@ -17,15 +17,16 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 function loadHtmlParser() {
-  const localMod = path.resolve(__dirname, "../site-i18n/node_modules/node-html-parser");
-  if (fs.existsSync(localMod)) return require(localMod);
-  const homeDir = process.env.HOME || "";
-  const fallbacks = [
-    path.join(homeDir, "Documents/projects/smolkapps.com-hub/package.json"),
-    path.join(homeDir, "Documents/projects/2026/flowspeak/scripts/i18n/package.json"),
+  const candidates = [
+    path.resolve(__dirname, "../site-i18n/node_modules/node-html-parser"),
+    path.resolve(__dirname, "../node_modules/node-html-parser"),
   ];
-  for (const pkg of fallbacks) {
-    if (fs.existsSync(pkg)) return createRequire(pkg)("node-html-parser");
+  for (const mod of candidates) {
+    if (fs.existsSync(mod)) return require(mod);
+  }
+  const envPkg = process.env.NODE_HTML_PARSER_PKG;
+  if (envPkg && fs.existsSync(envPkg)) {
+    return createRequire(envPkg)("node-html-parser");
   }
   return require("node-html-parser");
 }

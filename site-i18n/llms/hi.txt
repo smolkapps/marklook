@@ -6,13 +6,13 @@
 - सहायता और सेटअप गाइड: https://smolkapps.com/marklook/hi/support/
 - गोपनीयता: https://smolkapps.com/marklook/hi/privacy/
 - सोर्स कोड (MIT): https://github.com/smolkapps/marklook
-- नवीनतम रिलीज़: https://github.com/smolkapps/marklook/releases/tag/v1.1.3
-- सीधा डाउनलोड (नोटराइज़्ड Universal DMG): https://github.com/smolkapps/marklook/releases/download/v1.1.3/MarkLook-1.1.3.dmg
-- SHA-256 (v1.1.3 DMG, 3,675,534 bytes / 3.5 MiB): `1dbd850f878ee12fbce0c45956d3a06bd449066eb6ed4f015c5852751f37e9cb`
+- नवीनतम रिलीज़: https://github.com/smolkapps/marklook/releases/tag/v1.1.4
+- सीधा डाउनलोड (नोटराइज़्ड Universal DMG): https://github.com/smolkapps/marklook/releases/download/v1.1.4/MarkLook-1.1.4.dmg
+- SHA-256 (v1.1.4 DMG, 3,666,667 bytes / 3.5 MiB): `5bce1d3f280904dd7ce3818facd7b4d6d56e8b68d7a8edfb0b5ef7587744b712`
 - Homebrew Cask: `brew install --cask smolkapps/tap/marklook`
 - वर्ज़न पॉलिसी JSON: https://smolkapps.com/api/versions/marklook.json
 
-## मुख्य तथ्य (v1.1.3)
+## मुख्य तथ्य (v1.1.4)
 - प्लेटफ़ॉर्म: macOS 14.0 Sonoma या उसके बाद (Universal `arm64` Apple Silicon + `x86_64` Intel)।
 - मूल्य और लाइसेंस: मुफ़्त, ओपन सोर्स (MIT लाइसेंस)। वैकल्पिक सहयोग https://ko-fi.com/msmolkin पर उपलब्ध है।
 - वितरण और विश्वसनीयता: Apple Developer ID से हस्ताक्षरित (`4R42A425CK`), डबल-नोटराइज़्ड (`.app` और `.dmg`), होस्ट ऐप और Quick Look एक्सटेंशन App Sandbox में, तथा स्वतंत्र ऑफ़लाइन CLI (`marklook-cli`) Hardened Runtime के साथ (App Sandbox के बाहर)।
@@ -22,8 +22,8 @@
 - थीम: स्वचालित लाइट और डार्क मोड के साथ तीन Zero-JS थीम (System / GitHub, Warm Paper, High Contrast)।
 - सुरक्षा और ऑफ़लाइन गोपनीयता: Quick Look प्रीव्यू और थंबनेल एक्सटेंशन शून्य नेटवर्क अनुरोध करते हैं। रॉ HTML को अलाउलिस्ट सैनिटाइज़र से फ़िल्टर किया जाता है और सख्त Content-Security-Policy (`default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none';`) के तहत रेंडर किया जाता है।
 - पुनरुत्पादनीय बेंचमार्क (Apple M5 Max, macOS 27.0, `./scripts/benchmark.sh`, 10 रन + 1 वार्मअप, हस्ताक्षरित यूनिवर्सल `marklook-cli`):
-  - छोटा नोट (34 B): 2.3 ms माध्यिका (1.9 ms न्यूनतम)
-  - फ़ीचर जांच (918 B): 2.3 ms माध्यिका (2.2 ms न्यूनतम)
-  - बड़ा तकनीकी दस्तावेज़ (67,889 B, 400 कोड ब्लॉक): 2.9 ms माध्यिका (2.8 ms न्यूनतम, 22.6 MiB/s)
-  - अति-विशाल दस्तावेज़ (123,503 B, 800 कोड ब्लॉक): 3.4 ms माध्यिका (3.2 ms न्यूनतम, 34.8 MiB/s)
-  - हस्ताक्षरित यूनिवर्सल ऐप बंडल: डिस्क पर 10.3 MiB (3.5 MiB / 3,675,534-बाइट DMG); प्रीव्यू एक्सटेंशन: 3.83 MiB; Finder थंबनेल एक्सटेंशन: 632 KB; यूनिवर्सल CLI: 1.56 MiB (1,631,344 बाइट्स)।
+  - छोटा नोट (34 B): 2.2 ms माध्यिका (2.0 ms न्यूनतम)
+  - फ़ीचर जांच (918 B): 2.2 ms माध्यिका (2.1 ms न्यूनतम)
+  - बड़ा तकनीकी दस्तावेज़ (67,889 B, 400 कोड ब्लॉक): 2.8 ms माध्यिका (2.7 ms न्यूनतम, 22.8 MiB/s)
+  - अति-विशाल दस्तावेज़ (123,503 B, 800 कोड ब्लॉक): 3.5 ms माध्यिका (3.3 ms न्यूनतम, 33.8 MiB/s)
+  - हस्ताक्षरित यूनिवर्सल ऐप बंडल: डिस्क पर 10.4 MiB (3.5 MiB / 3,666,667-बाइट DMG); प्रीव्यू एक्सटेंशन: 3.85 MiB; Finder थंबनेल एक्सटेंशन: 672 KB; यूनिवर्सल CLI: 1.56 MiB (1,631,344 बाइट्स)।

@@ -10,7 +10,7 @@ extension Notification.Name {
 }
 
 private var appCurrentVersion: String {
-    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.3"
+    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.4"
 }
 
 private final class LockedResult<T>: @unchecked Sendable {
@@ -188,37 +188,123 @@ struct MarkLookApp: App {
             return 1
         }
 
+        // Verify SafeFileReader: regular file, symlink-to-regular, directory, FIFO (non-blocking), size limit, UTF-8 truncation
+        let fm = FileManager.default
+        let tmpDir = fm.temporaryDirectory.appendingPathComponent("marklook-selftest-\(UUID().uuidString)", isDirectory: true)
+        do {
+            try fm.createDirectory(at: tmpDir, withIntermediateDirectories: true)
+        } catch {
+            fputs("MarkLook self-test failed: could not create temp dir: \(error)\n", stderr)
+            return 1
+        }
+        defer { try? fm.removeItem(at: tmpDir) }
+
+        let regURL = tmpDir.appendingPathComponent("note.md")
+        let linkURL = tmpDir.appendingPathComponent("link.md")
+        let fifoURL = tmpDir.appendingPathComponent("pipe.md")
+        let utf8URL = tmpDir.appendingPathComponent("utf8.md")
+        let sampleData = Data("# Hello".utf8)
+        let utf8Data = Data("ab😀cd".utf8) // 'a'(1) 'b'(1) '😀'(4 bytes: 2..5) 'c'(6) 'd'(7)
+        do {
+            try sampleData.write(to: regURL)
+            try fm.createSymbolicLink(at: linkURL, withDestinationURL: regURL)
+            try utf8Data.write(to: utf8URL)
+        } catch {
+            fputs("MarkLook self-test failed: could not stage test files: \(error)\n", stderr)
+            return 1
+        }
+        let mkfifoRC = fifoURL.path.withCString { Darwin.mkfifo($0, 0o600) }
+        guard mkfifoRC == 0 else {
+            fputs("MarkLook self-test failed: mkfifo failed with errno \(errno)\n", stderr)
+            return 1
+        }
+
+        guard let regRes = try? SafeFileReader.readRegularFile(at: regURL, maxBytes: 1024, truncateIfLarger: false),
+              regRes.data == sampleData, !regRes.truncated else {
+            fputs("MarkLook self-test failed: regular file read failed\n", stderr)
+            return 1
+        }
+        guard let linkRes = try? SafeFileReader.readRegularFile(at: linkURL, maxBytes: 1024, truncateIfLarger: false),
+              linkRes.data == sampleData, !linkRes.truncated else {
+            fputs("MarkLook self-test failed: symlink to regular file read failed\n", stderr)
+            return 1
+        }
+        do {
+            _ = try SafeFileReader.readRegularFile(at: tmpDir, maxBytes: 1024, truncateIfLarger: false)
+            fputs("MarkLook self-test failed: expected directory read to fail\n", stderr)
+            return 1
+        } catch SafeFileReadError.isDirectory {
+            // expected
+        } catch {
+            fputs("MarkLook self-test failed: unexpected directory error: \(error)\n", stderr)
+            return 1
+        }
+        do {
+            _ = try SafeFileReader.readRegularFile(at: fifoURL, maxBytes: 1024, truncateIfLarger: false)
+            fputs("MarkLook self-test failed: expected FIFO read to fail without blocking\n", stderr)
+            return 1
+        } catch SafeFileReadError.notRegularFile {
+            // expected
+        } catch {
+            fputs("MarkLook self-test failed: unexpected FIFO error: \(error)\n", stderr)
+            return 1
+        }
+        do {
+            _ = try SafeFileReader.readRegularFile(at: regURL, maxBytes: 3, truncateIfLarger: false)
+            fputs("MarkLook self-test failed: expected oversized file to throw exceedsLimit\n", stderr)
+            return 1
+        } catch SafeFileReadError.exceedsLimit(maxBytes: 3) {
+            // expected
+        } catch {
+            fputs("MarkLook self-test failed: unexpected limit error: \(error)\n", stderr)
+            return 1
+        }
+        guard let truncRes = try? SafeFileReader.readRegularFile(at: utf8URL, maxBytes: 4, truncateIfLarger: true),
+              truncRes.truncated,
+              truncRes.data == Data("ab".utf8) else {
+            fputs("MarkLook self-test failed: UTF-8 boundary truncation failed\n", stderr)
+            return 1
+        }
+
         #if !MARKLOOK_MAS
-        // Verify VersionPolicy comparator, strict app_id matching, HTTPS URL allowlist, hard/maintenance blocks, i18n, and fail-open
+        // Verify VersionPolicy comparator, literal app_id matching, deployed maintenance schema, path-scoped HTTPS URL allowlist, hard/maintenance blocks, i18n, and fail-open
         let currentOk = MarkLookVersionChecker.evaluate(
-            policy: MarkLookVersionPolicy(app_id: "marklook", min_supported_version: "1.1.3", latest_version: "1.1.3"),
-            installedVersion: "1.1.3"
+            policy: MarkLookVersionPolicy(app_id: "marklook", min_supported_version: "1.1.0", latest_version: "1.1.4"),
+            installedVersion: "1.1.4"
         )
         guard case .allowed(softUpdateVersion: nil, _) = currentOk else {
-            fputs("MarkLook self-test failed: expected current version 1.1.3 to be allowed\n", stderr)
+            fputs("MarkLook self-test failed: expected current version 1.1.4 to be allowed\n", stderr)
             return 1
         }
 
         let wrongApp = MarkLookVersionChecker.evaluate(
             policy: MarkLookVersionPolicy(app_id: "other-app", min_supported_version: "9.9.9", latest_version: "9.9.9", maintenance_mode: true),
-            installedVersion: "1.1.3"
+            installedVersion: "1.1.4"
         )
         let missingApp = MarkLookVersionChecker.evaluate(
             policy: MarkLookVersionPolicy(app_id: nil, min_supported_version: "9.9.9", latest_version: "9.9.9", maintenance_mode: true),
-            installedVersion: "1.1.3"
+            installedVersion: "1.1.4"
         )
         let blankApp = MarkLookVersionChecker.evaluate(
             policy: MarkLookVersionPolicy(app_id: "   ", min_supported_version: "9.9.9", latest_version: "9.9.9", maintenance_mode: true),
-            installedVersion: "1.1.3"
+            installedVersion: "1.1.4"
         )
-        guard wrongApp == nil, missingApp == nil, blankApp == nil else {
-            fputs("MarkLook self-test failed: expected foreign/missing/blank app_id policies to be ignored\n", stderr)
+        let upperApp = MarkLookVersionChecker.evaluate(
+            policy: MarkLookVersionPolicy(app_id: "MARKLOOK", min_supported_version: "9.9.9", latest_version: "9.9.9", maintenance_mode: true),
+            installedVersion: "1.1.4"
+        )
+        let paddedApp = MarkLookVersionChecker.evaluate(
+            policy: MarkLookVersionPolicy(app_id: " marklook ", min_supported_version: "9.9.9", latest_version: "9.9.9", maintenance_mode: true),
+            installedVersion: "1.1.4"
+        )
+        guard wrongApp == nil, missingApp == nil, blankApp == nil, upperApp == nil, paddedApp == nil else {
+            fputs("MarkLook self-test failed: expected non-literal app_id policies to be ignored\n", stderr)
             return 1
         }
 
         let insecureURL = MarkLookVersionChecker.evaluate(
             policy: MarkLookVersionPolicy(app_id: "marklook", min_supported_version: "1.0.0", latest_version: "1.2.0", store_url_fallback: "http://evil.example/payload"),
-            installedVersion: "1.1.3"
+            installedVersion: "1.1.4"
         )
         guard case let .allowed(softUpdateVersion: "1.2.0", downloadURL: safeURL) = insecureURL,
               safeURL == MarkLookVersionChecker.defaultDownloadURL else {
@@ -226,21 +312,62 @@ struct MarkLookApp: App {
             return 1
         }
 
+        let foreignGitHubURL = MarkLookVersionChecker.validatedDownloadURL("https://github.com/other/repo/releases/download/v1/bad.dmg")
+        guard foreignGitHubURL == MarkLookVersionChecker.defaultDownloadURL else {
+            fputs("MarkLook self-test failed: expected non-MarkLook GitHub path to fall back to default HTTPS URL\n", stderr)
+            return 1
+        }
+
+        // Verify exact deployed API JSON schema (nested maintenance object + download_url)
+        let liveShapeMaintOn = """
+        {
+          "app_id": "marklook",
+          "latest_version": "1.1.4",
+          "min_supported_version": "1.1.0",
+          "blocked_versions": [],
+          "maintenance": {
+            "enabled": true,
+            "title": "Scheduled Maintenance",
+            "message": "Update service offline briefly."
+          },
+          "download_url": "https://github.com/smolkapps/marklook/releases/download/v1.1.4/MarkLook-1.1.4.dmg"
+        }
+        """
+        guard let decodedOn = try? JSONDecoder().decode(MarkLookVersionPolicy.self, from: Data(liveShapeMaintOn.utf8)),
+              case let .blocked(
+                title: "Scheduled Maintenance",
+                message: "Update service offline briefly.",
+                downloadURL: maintDL,
+                isMaintenance: true
+              ) = MarkLookVersionChecker.evaluate(policy: decodedOn, installedVersion: "1.1.4"),
+              maintDL.absoluteString == "https://github.com/smolkapps/marklook/releases/download/v1.1.4/MarkLook-1.1.4.dmg" else {
+            fputs("MarkLook self-test failed: nested maintenance.enabled=true or download_url did not evaluate properly\n", stderr)
+            return 1
+        }
+
+        let liveShapeMaintOff = liveShapeMaintOn.replacingOccurrences(of: "\"enabled\": true", with: "\"enabled\": false")
+        guard let decodedOff = try? JSONDecoder().decode(MarkLookVersionPolicy.self, from: Data(liveShapeMaintOff.utf8)),
+              case let .allowed(softUpdateVersion: nil, downloadURL: allowedDL) = MarkLookVersionChecker.evaluate(policy: decodedOff, installedVersion: "1.1.4"),
+              allowedDL.absoluteString == "https://github.com/smolkapps/marklook/releases/download/v1.1.4/MarkLook-1.1.4.dmg" else {
+            fputs("MarkLook self-test failed: nested maintenance.enabled=false did not allow current version\n", stderr)
+            return 1
+        }
+
         let hardBlock = MarkLookVersionChecker.evaluate(
             policy: MarkLookVersionPolicy(app_id: "marklook", min_supported_version: "2.0.0", latest_version: "2.0.0"),
-            installedVersion: "1.1.3"
+            installedVersion: "1.1.4"
         )
         guard case .blocked(_, _, _, isMaintenance: false) = hardBlock else {
-            fputs("MarkLook self-test failed: expected min_supported_version 2.0.0 to block 1.1.3\n", stderr)
+            fputs("MarkLook self-test failed: expected min_supported_version 2.0.0 to block 1.1.4\n", stderr)
             return 1
         }
 
         let explicitBlock = MarkLookVersionChecker.evaluate(
-            policy: MarkLookVersionPolicy(app_id: "marklook", min_supported_version: "1.0.0", latest_version: "1.2.0", blocked_versions: ["1.1.3"]),
-            installedVersion: "1.1.3"
+            policy: MarkLookVersionPolicy(app_id: "marklook", min_supported_version: "1.0.0", latest_version: "1.2.0", blocked_versions: ["1.1.4"]),
+            installedVersion: "1.1.4"
         )
         guard case .blocked(_, _, _, isMaintenance: false) = explicitBlock else {
-            fputs("MarkLook self-test failed: expected blocked_versions to block 1.1.3\n", stderr)
+            fputs("MarkLook self-test failed: expected blocked_versions to block 1.1.4\n", stderr)
             return 1
         }
 
@@ -248,11 +375,11 @@ struct MarkLookApp: App {
             policy: MarkLookVersionPolicy(
                 app_id: "marklook",
                 min_supported_version: "1.0.0",
-                latest_version: "1.1.3",
+                latest_version: "1.1.4",
                 maintenance_mode: true,
                 i18n: ["ja": ["maintenance_title": "メンテナンス中"]]
             ),
-            installedVersion: "1.1.3",
+            installedVersion: "1.1.4",
             preferredLocale: "ja"
         )
         guard case .blocked(title: "メンテナンス中", _, _, isMaintenance: true) = i18nMaint else {
@@ -304,6 +431,7 @@ struct ContentView: View {
     @State private var openedMarkdown: String?
     @State private var loadErrorMessage: String?
     @State private var isDropTargeted = false
+    @State private var selectionGen: UInt64 = 0
 
     private static let supportedExtensions: Set<String> = [
         "md", "markdown", "mdown", "mkd", "mkdn", "mdx", "rmd", "qmd", "mdc", "txt"
@@ -522,9 +650,7 @@ struct ContentView: View {
                             }
                             .controlSize(.small)
                             Button("Sample") {
-                                openedFileURL = nil
-                                openedMarkdown = nil
-                                loadErrorMessage = nil
+                                resetToSample()
                             }
                             .controlSize(.small)
                         }
@@ -619,9 +745,7 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .markLookResetSample)) { _ in
             guard !isBlocked else { return }
-            openedFileURL = nil
-            openedMarkdown = nil
-            loadErrorMessage = nil
+            resetToSample()
         }
         #if !MARKLOOK_MAS
         .task {
@@ -653,11 +777,20 @@ struct ContentView: View {
         }
     }
 
+    private func resetToSample() {
+        selectionGen &+= 1
+        openedFileURL = nil
+        openedMarkdown = nil
+        loadErrorMessage = nil
+    }
+
     private func handleFileDrop(providers: [NSItemProvider]) -> Bool {
         guard !isBlocked else { return false }
         guard let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }) else {
             return false
         }
+        selectionGen &+= 1
+        let gen = selectionGen
         provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
             let url: URL?
             if let data = item as? Data {
@@ -669,38 +802,38 @@ struct ContentView: View {
             }
             guard let fileURL = url, fileURL.isFileURL else { return }
             DispatchQueue.main.async {
-                guard !isBlocked else { return }
-                loadMarkdownFile(url: fileURL)
+                guard !isBlocked, gen == selectionGen else { return }
+                loadMarkdownFile(url: fileURL, expectedGeneration: gen)
             }
         }
         return true
     }
 
-    private func loadMarkdownFile(url: URL) {
+    private func loadMarkdownFile(url: URL, expectedGeneration: UInt64? = nil) {
         guard !isBlocked else { return }
+        if let expectedGeneration {
+            guard expectedGeneration == selectionGen else { return }
+        } else {
+            selectionGen &+= 1
+        }
         let accessing = url.startAccessingSecurityScopedResource()
         defer {
             if accessing {
                 url.stopAccessingSecurityScopedResource()
             }
         }
-        var isDir: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), !isDir.boolValue else {
-            loadErrorMessage = "Cannot preview a folder. Choose a Markdown file."
-            return
-        }
         let maxBytes = 10 * 1024 * 1024
         do {
-            let handle = try FileHandle(forReadingFrom: url)
-            defer { try? handle.close() }
-            let data = (try handle.read(upToCount: maxBytes + 1)) ?? Data()
-            if data.count > maxBytes {
-                loadErrorMessage = "File exceeds the 10 MB in-app preview limit."
-                return
-            }
-            openedMarkdown = String(decoding: data, as: UTF8.self)
+            let result = try SafeFileReader.readRegularFile(
+                at: url,
+                maxBytes: maxBytes,
+                truncateIfLarger: false
+            )
+            openedMarkdown = String(decoding: result.data, as: UTF8.self)
             openedFileURL = url
             loadErrorMessage = nil
+        } catch let err as SafeFileReadError {
+            loadErrorMessage = err.errorDescription
         } catch {
             loadErrorMessage = "Could not read \(url.lastPathComponent): \(error.localizedDescription)"
         }

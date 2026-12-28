@@ -361,13 +361,30 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
                     sanitizer.sanitize_fragment_with_context(&html, link_depth > 0, &mut body);
                     continue;
                 }
+                Event::Start(Tag::Link { .. }) => {
+                    // Track suppressed Markdown links so their matching TagEnd::Link stays paired
+                    // even if the dropped HTML tag closes before the link ends.
+                    md_link_emitted.push(false);
+                    continue;
+                }
+                Event::End(TagEnd::Link) => {
+                    // Always close any Markdown link opened before the dropped HTML element began.
+                    if md_link_emitted.pop() == Some(true) {
+                        link_depth = link_depth.saturating_sub(1);
+                        body.push_str("</a>");
+                    }
+                    continue;
+                }
                 Event::End(
                     TagEnd::Paragraph
                     | TagEnd::Heading(_)
                     | TagEnd::Item
                     | TagEnd::TableCell
                     | TagEnd::BlockQuote(_)
-                    | TagEnd::HtmlBlock,
+                    | TagEnd::HtmlBlock
+                    | TagEnd::FootnoteDefinition
+                    | TagEnd::DefinitionListTitle
+                    | TagEnd::DefinitionListDefinition,
                 ) => {
                     sanitizer.reset_inline_drop(&mut body);
                     // Fall through to close the Markdown block cleanly
@@ -378,13 +395,15 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
                 | Event::HardBreak
                 | Event::InlineMath(_)
                 | Event::DisplayMath(_)
+                | Event::FootnoteReference(_)
+                | Event::TaskListMarker(_)
+                | Event::Rule
                 | Event::Start(
                     Tag::Emphasis
                     | Tag::Strong
                     | Tag::Strikethrough
                     | Tag::Superscript
                     | Tag::Subscript
-                    | Tag::Link { .. }
                     | Tag::Image { .. },
                 )
                 | Event::End(
@@ -393,7 +412,6 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
                     | TagEnd::Strikethrough
                     | TagEnd::Superscript
                     | TagEnd::Subscript
-                    | TagEnd::Link
                     | TagEnd::Image,
                 ) => {
                     continue;
@@ -653,6 +671,12 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
         }
     }
 
+    while let Some(emitted) = md_link_emitted.pop() {
+        if emitted {
+            link_depth = link_depth.saturating_sub(1);
+            body.push_str("</a>");
+        }
+    }
     sanitizer.reset_inline_drop(&mut body);
     wrap_html_document(&body, cfg)
 }

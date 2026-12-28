@@ -1,11 +1,25 @@
 import Foundation
 
+public struct MarkLookMaintenancePolicy: Codable, Equatable {
+    public var enabled: Bool?
+    public var title: String?
+    public var message: String?
+
+    public init(enabled: Bool? = nil, title: String? = nil, message: String? = nil) {
+        self.enabled = enabled
+        self.title = title
+        self.message = message
+    }
+}
+
 public struct MarkLookVersionPolicy: Codable, Equatable {
     public var app_id: String?
     public var min_supported_version: String
     public var latest_version: String
     public var blocked_versions: [String]?
+    public var maintenance: MarkLookMaintenancePolicy?
     public var maintenance_mode: Bool?
+    public var download_url: String?
     public var store_url_fallback: String?
     public var maintenance_title: String?
     public var maintenance_message: String?
@@ -22,7 +36,7 @@ public enum MarkLookVersionEvaluation: Equatable {
 public enum MarkLookVersionChecker {
     public static let expectedAppId = "marklook"
     public static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.3"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.4"
     }
     public static let defaultPolicyURL = URL(string: "https://smolkapps.com/api/versions/marklook.json")!
     public static let defaultDownloadURL = URL(string: "https://github.com/smolkapps/marklook/releases/latest")!
@@ -55,11 +69,31 @@ public enum MarkLookVersionChecker {
 
     public static func validatedDownloadURL(_ raw: String?) -> URL {
         guard let raw = raw?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !raw.isEmpty,
               let url = URL(string: raw),
               url.scheme?.lowercased() == "https",
+              url.user == nil,
+              url.password == nil,
               let host = url.host?.lowercased(),
               allowedDownloadHosts.contains(host) else {
             return defaultDownloadURL
+        }
+        let path = url.path
+        if host == "github.com" {
+            let lowerPath = path.lowercased()
+            guard lowerPath == "/smolkapps/marklook" || lowerPath.hasPrefix("/smolkapps/marklook/") else {
+                return defaultDownloadURL
+            }
+        } else if host == "smolkapps.com" || host == "www.smolkapps.com" {
+            let lowerPath = path.lowercased()
+            guard lowerPath.isEmpty
+                || lowerPath == "/"
+                || lowerPath == "/marklook"
+                || lowerPath.hasPrefix("/marklook/")
+                || lowerPath == "/apps/marklook"
+                || lowerPath.hasPrefix("/apps/marklook/") else {
+                return defaultDownloadURL
+            }
         }
         return url
     }
@@ -96,25 +130,36 @@ public enum MarkLookVersionChecker {
         return nil
     }
 
-    /// Evaluates a decoded policy. Returns `nil` unless `app_id` explicitly matches `"marklook"`.
+    private static func nonEmpty(_ value: String?) -> String? {
+        guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !trimmed.isEmpty else {
+            return nil
+        }
+        return trimmed
+    }
+
+    /// Evaluates a decoded policy. Returns `nil` unless `app_id` literally equals `"marklook"`.
     public static func evaluate(
         policy: MarkLookVersionPolicy,
         installedVersion: String = currentVersion,
         preferredLocale: String? = nil
     ) -> MarkLookVersionEvaluation? {
-        guard let appId = policy.app_id?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
-              appId == expectedAppId else {
+        guard let appId = policy.app_id, appId == expectedAppId else {
             return nil
         }
 
-        let targetURL = validatedDownloadURL(policy.store_url_fallback)
+        let preferredURL = nonEmpty(policy.download_url) ?? nonEmpty(policy.store_url_fallback)
+        let targetURL = validatedDownloadURL(preferredURL)
 
-        if policy.maintenance_mode == true {
+        let isMaintenance = (policy.maintenance?.enabled == true) || (policy.maintenance_mode == true)
+        if isMaintenance {
             let title = localizedOverride(policy: policy, key: "maintenance_title", preferredLocale: preferredLocale)
-                ?? policy.maintenance_title
+                ?? nonEmpty(policy.maintenance?.title)
+                ?? nonEmpty(policy.maintenance_title)
                 ?? String(localized: "MarkLook Maintenance")
             let msg = localizedOverride(policy: policy, key: "maintenance_message", preferredLocale: preferredLocale)
-                ?? policy.maintenance_message
+                ?? nonEmpty(policy.maintenance?.message)
+                ?? nonEmpty(policy.maintenance_message)
                 ?? String(localized: "MarkLook update services are temporarily undergoing maintenance.")
             return .blocked(title: title, message: msg, downloadURL: targetURL, isMaintenance: true)
         }
@@ -123,10 +168,10 @@ public enum MarkLookVersionChecker {
         let isBelowMinimum = compareSemVer(installedVersion, policy.min_supported_version) < 0
         if isBlockedVersion || isBelowMinimum {
             let title = localizedOverride(policy: policy, key: "hard_update_title", preferredLocale: preferredLocale)
-                ?? policy.hard_update_title
+                ?? nonEmpty(policy.hard_update_title)
                 ?? String(localized: "Update Required")
             let msg = localizedOverride(policy: policy, key: "hard_update_message", preferredLocale: preferredLocale)
-                ?? policy.hard_update_message
+                ?? nonEmpty(policy.hard_update_message)
                 ?? String(localized: "Please install the latest version of MarkLook to continue using the preferences app.")
             return .blocked(title: title, message: msg, downloadURL: targetURL, isMaintenance: false)
         }

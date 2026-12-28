@@ -414,6 +414,52 @@ Do NOT tag hex colors #fff, #0969da, #1f2328, #ff00aa80, issue #42, URL https://
         assert!(comma_url.contains("http://a,<span class=\"ml-tag\">#kept</span>,<a href=\"https://good.test\">https://good.test</a>"));
         let semi_url = render_document("http://a;https://good.test", RenderConfig::from_flags(0, 15));
         assert!(semi_url.contains("http://a;<a href=\"https://good.test\">https://good.test</a>"));
+
+        // Verify dropped HTML tags inside Markdown links close the link cleanly and never suppress the next link
+        for drop_tag in ["script", "style", "iframe", "svg"] {
+            let dropped_link_md = format!(
+                "[one <{t}>](https://a.test) hidden</{t}>\n\n[two](https://b.test)\n",
+                t = drop_tag
+            );
+            let html = render_document(&dropped_link_md, RenderConfig::from_flags(0, 15));
+            let article = html.split("<article class=\"ml-doc\">").nth(1).unwrap().split("</article>").next().unwrap();
+            assert!(
+                article.contains("<a href=\"https://a.test\">one </a>"),
+                "Expected closed first link for <{drop_tag}>: {article}"
+            );
+            assert!(
+                article.contains("<a href=\"https://b.test\">two</a>"),
+                "Expected intact second link after <{drop_tag}>: {article}"
+            );
+            assert!(!article.contains("hidden"), "Dropped text leaked for <{drop_tag}>: {article}");
+        }
+
+        // Verify footnote reference inside dropped raw HTML tag is suppressed
+        let dropped_fn = render_document(
+            "x <style>[^1]</style> y\n\n[^1]: test\n",
+            RenderConfig::from_flags(0, 15),
+        );
+        let dropped_fn_article = dropped_fn.split("<article class=\"ml-doc\">").nth(1).unwrap().split("</article>").next().unwrap();
+        assert!(
+            !dropped_fn_article.contains("ml-fn-ref"),
+            "Footnote reference leaked out of dropped <style>: {dropped_fn_article}"
+        );
+
+        // Verify Markdown link opened inside inline dropped tag does not corrupt subsequent links
+        let inside_drop = render_document(
+            "Before <script>[bad](https://bad.test)</script> [good](https://good.test)",
+            RenderConfig::from_flags(0, 15),
+        );
+        assert!(!inside_drop.contains("bad.test"));
+        assert!(inside_drop.contains("<a href=\"https://good.test\">good</a>"));
+
+        // Verify HTML block <script> followed by paragraph link renders cleanly
+        let block_drop = render_document(
+            "<script>[bad](https://bad.test)</script>\n\n[good](https://good.test)",
+            RenderConfig::from_flags(0, 15),
+        );
+        assert!(!block_drop.contains("bad.test"));
+        assert!(block_drop.contains("<a href=\"https://good.test\">good</a>"));
     }
 
     #[test]
