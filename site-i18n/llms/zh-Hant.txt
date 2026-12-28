@@ -6,13 +6,13 @@
 - 安裝設定與支援指南：https://smolkapps.com/marklook/zh-Hant/support/
 - 隱私權政策：https://smolkapps.com/marklook/zh-Hant/privacy/
 - 原始碼（MIT）：https://github.com/smolkapps/marklook
-- 最新版本：https://github.com/smolkapps/marklook/releases/tag/v1.1.5
-- 直接下載（已公證 Universal DMG）：https://github.com/smolkapps/marklook/releases/download/v1.1.5/MarkLook-1.1.5.dmg
-- SHA-256 (v1.1.5 DMG, 3,666,808 bytes / 3.5 MiB): `e4113d5ec057d51b0ada7ce4f2dc9edf43ad48c7128cc299cbe8e05b2693ea24`
+- 最新版本：https://github.com/smolkapps/marklook/releases/tag/v1.1.6
+- 直接下載（已公證 Universal DMG）：https://github.com/smolkapps/marklook/releases/download/v1.1.6/MarkLook-1.1.6.dmg
+- SHA-256 (v1.1.6 DMG, 3,671,072 bytes / 3.5 MiB): `2beb75fefd398f00d969b8bc5e40870fdd64236542738ab53ca89d352dd013a3`
 - Homebrew Cask：`brew install --cask smolkapps/tap/marklook`
 - 版本原則 JSON：https://smolkapps.com/api/versions/marklook.json
 
-## 核心資訊（v1.1.5）
+## 核心資訊（v1.1.6）
 - 平台：macOS 14.0 Sonoma 及後續版本（Universal 通用架構：`arm64` Apple Silicon + `x86_64` Intel）。
 - 價格與授權條款：免費、開放原始碼（MIT 授權條款）。可於 https://ko-fi.com/msmolkin 贊助支持。
 - 發行與信任機制：Apple Developer ID 簽署（`4R42A425CK`）、雙重公證（`.app` 與 `.dmg`），主應用程式與快速查看擴充功能運行於 App Sandbox 沙盒內，隨附的獨立離線命令列工具（`marklook-cli`）採 Hardened Runtime 簽署（非沙盒）。
@@ -22,8 +22,8 @@
 - 主題：三款零 JS 主題（System / GitHub、Warm Paper、High Contrast），支援自動淺色與深色模式。
 - 安全性與離線隱私：Quick Look 預覽與縮圖延伸功能零網路請求。原始 HTML 經允許清單淨化器過濾，並於嚴格的 Content-Security-Policy（`default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none';`）下渲染。
 - 可重現基準測試（Apple M5 Max、macOS 27.0、`./scripts/benchmark.sh`，10 次執行 + 1 次預熱，已簽署通用 `marklook-cli`）：
-  - 簡短筆記（34 B）：中位數 2.4 ms（最小 2.2 ms）
-  - 功能測試（918 B）：中位數 2.6 ms（最小 2.2 ms）
-  - 大型規格（67,889 B，400 個程式碼區塊）：中位數 3.0 ms（最小 2.7 ms，21.9 MiB/s）
-  - 超大型規格（123,503 B，800 個程式碼區塊）：中位數 3.6 ms（最小 3.2 ms，32.8 MiB/s）
-  - 已簽署通用 App 套件：磁碟佔用 10.4 MiB（DMG 3.5 MiB / 3,666,808 位元組）；預覽延伸功能 3.85 MiB；Finder 縮圖延伸功能 672 KB；通用 CLI 1.56 MiB（1,631,344 位元組）。
+  - 簡短筆記（34 B）：中位數 2.3 ms（最小 2.0 ms）
+  - 功能測試（918 B）：中位數 2.4 ms（最小 2.2 ms）
+  - 大型規格（67,889 B，400 個程式碼區塊）：中位數 2.9 ms（最小 2.7 ms，22.3 MiB/s）
+  - 超大型規格（123,503 B，800 個程式碼區塊）：中位數 3.5 ms（最小 3.2 ms，33.7 MiB/s）
+  - 已簽署通用 App 套件：磁碟佔用 10.4 MiB (10,680 KB)（DMG 3.5 MiB / 3,671,072 位元組）；預覽延伸功能 3.85 MiB (3,944 KB)；Finder 縮圖延伸功能 672 KB (0.66 MiB)；通用 CLI 1.56 MiB（1,631,344 位元組）。

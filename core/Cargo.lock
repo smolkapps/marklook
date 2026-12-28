@@ -16,7 +16,7 @@ checksum = "678cf5bdb3ba63a264e6e0c9eee36538ca1d2da0afa4dd801c1f96309e710765"
 
 [[package]]
 name = "marklook-core"
-version = "1.1.5"
+version = "1.1.6"
 dependencies = [
  "latex2mathml",
  "pulldown-cmark",

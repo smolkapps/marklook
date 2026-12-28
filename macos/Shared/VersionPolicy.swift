@@ -36,7 +36,7 @@ public enum MarkLookVersionEvaluation: Equatable {
 public enum MarkLookVersionChecker {
     public static let expectedAppId = "marklook"
     public static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.5"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.6"
     }
     public static let defaultPolicyURL = URL(string: "https://smolkapps.com/api/versions/marklook.json")!
     public static let defaultDownloadURL = URL(string: "https://github.com/smolkapps/marklook/releases/latest")!
@@ -73,10 +73,19 @@ public enum MarkLookVersionChecker {
         }
     }
 
-    private static func isValidCountryCode(_ segment: String) -> Bool {
-        segment.utf8.count == 2 && segment.utf8.allSatisfy { b in
-            b >= 97 && b <= 122
+    private static let validCountryCodes: Set<String> = Set(
+        Locale.Region.isoRegions.compactMap { region in
+            let code = region.identifier.lowercased()
+            guard code.utf8.count == 2,
+                  code.utf8.allSatisfy({ $0 >= 97 && $0 <= 122 }) else {
+                return nil
+            }
+            return code
         }
+    )
+
+    private static func isValidCountryCode(_ segment: String) -> Bool {
+        validCountryCodes.contains(segment)
     }
 
     private static func isAllowedAppleStorePath(_ lowerPath: String) -> Bool {
@@ -99,6 +108,18 @@ public enum MarkLookVersionChecker {
         }
     }
 
+    private static func containsControlOrPathMeta(_ segment: String) -> Bool {
+        if segment == "." || segment == ".." {
+            return true
+        }
+        for b in segment.utf8 {
+            if b == 47 || b == 92 || b < 0x20 || b == 0x7f {
+                return true
+            }
+        }
+        return false
+    }
+
     private static func hasUnsafePathSyntax(percentEncodedPath: String, decodedPath: String) -> Bool {
         let lowerRaw = percentEncodedPath.lowercased()
         if lowerRaw.contains("\\")
@@ -109,26 +130,37 @@ public enum MarkLookVersionChecker {
             || lowerRaw.contains("%00") {
             return true
         }
-        if decodedPath.contains("\\") || decodedPath.contains("//") || decodedPath.contains("\0") {
+        if decodedPath.contains("\\")
+            || decodedPath.contains("//")
+            || decodedPath.utf8.contains(where: { $0 < 0x20 || $0 == 0x7f }) {
             return true
         }
-        for seg in percentEncodedPath.split(separator: "/", omittingEmptySubsequences: false) {
-            if seg == "." || seg == ".." {
+        for rawSeg in percentEncodedPath.split(separator: "/", omittingEmptySubsequences: false) {
+            var current = String(rawSeg)
+            if containsControlOrPathMeta(current) {
+                return true
+            }
+            var converged = false
+            for _ in 0..<8 {
+                guard let next = current.removingPercentEncoding else {
+                    return true
+                }
+                if next == current {
+                    converged = true
+                    break
+                }
+                current = next
+                if containsControlOrPathMeta(current) {
+                    return true
+                }
+            }
+            if !converged {
                 return true
             }
         }
         for seg in decodedPath.split(separator: "/", omittingEmptySubsequences: false) {
-            if seg == "." || seg == ".." {
+            if containsControlOrPathMeta(String(seg)) {
                 return true
-            }
-            if let once = String(seg).removingPercentEncoding {
-                if once == "." || once == ".." || once.contains("/") || once.contains("\\") {
-                    return true
-                }
-                if let twice = once.removingPercentEncoding,
-                   twice == "." || twice == ".." || twice.contains("/") || twice.contains("\\") {
-                    return true
-                }
             }
         }
         return false

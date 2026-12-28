@@ -10,7 +10,7 @@ extension Notification.Name {
 }
 
 private var appCurrentVersion: String {
-    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.5"
+    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.6"
 }
 
 private final class LockedResult<T>: @unchecked Sendable {
@@ -269,33 +269,33 @@ struct MarkLookApp: App {
         #if !MARKLOOK_MAS
         // Verify VersionPolicy comparator, literal app_id matching, deployed maintenance schema, canonical path-scoped HTTPS URL allowlist, hard/maintenance blocks, i18n, and fail-open
         let currentOk = MarkLookVersionChecker.evaluate(
-            policy: MarkLookVersionPolicy(app_id: "marklook", min_supported_version: "1.1.0", latest_version: "1.1.5"),
-            installedVersion: "1.1.5"
+            policy: MarkLookVersionPolicy(app_id: "marklook", min_supported_version: "1.1.0", latest_version: "1.1.6"),
+            installedVersion: "1.1.6"
         )
         guard case .allowed(softUpdateVersion: nil, _) = currentOk else {
-            fputs("MarkLook self-test failed: expected current version 1.1.5 to be allowed\n", stderr)
+            fputs("MarkLook self-test failed: expected current version 1.1.6 to be allowed\n", stderr)
             return 1
         }
 
         let wrongApp = MarkLookVersionChecker.evaluate(
             policy: MarkLookVersionPolicy(app_id: "other-app", min_supported_version: "9.9.9", latest_version: "9.9.9", maintenance_mode: true),
-            installedVersion: "1.1.5"
+            installedVersion: "1.1.6"
         )
         let missingApp = MarkLookVersionChecker.evaluate(
             policy: MarkLookVersionPolicy(app_id: nil, min_supported_version: "9.9.9", latest_version: "9.9.9", maintenance_mode: true),
-            installedVersion: "1.1.5"
+            installedVersion: "1.1.6"
         )
         let blankApp = MarkLookVersionChecker.evaluate(
             policy: MarkLookVersionPolicy(app_id: "   ", min_supported_version: "9.9.9", latest_version: "9.9.9", maintenance_mode: true),
-            installedVersion: "1.1.5"
+            installedVersion: "1.1.6"
         )
         let upperApp = MarkLookVersionChecker.evaluate(
             policy: MarkLookVersionPolicy(app_id: "MARKLOOK", min_supported_version: "9.9.9", latest_version: "9.9.9", maintenance_mode: true),
-            installedVersion: "1.1.5"
+            installedVersion: "1.1.6"
         )
         let paddedApp = MarkLookVersionChecker.evaluate(
             policy: MarkLookVersionPolicy(app_id: " marklook ", min_supported_version: "9.9.9", latest_version: "9.9.9", maintenance_mode: true),
-            installedVersion: "1.1.5"
+            installedVersion: "1.1.6"
         )
         guard wrongApp == nil, missingApp == nil, blankApp == nil, upperApp == nil, paddedApp == nil else {
             fputs("MarkLook self-test failed: expected non-literal app_id policies to be ignored\n", stderr)
@@ -304,7 +304,7 @@ struct MarkLookApp: App {
 
         let insecureURL = MarkLookVersionChecker.evaluate(
             policy: MarkLookVersionPolicy(app_id: "marklook", min_supported_version: "1.0.0", latest_version: "1.2.0", store_url_fallback: "http://evil.example/payload"),
-            installedVersion: "1.1.5"
+            installedVersion: "1.1.6"
         )
         guard case let .allowed(softUpdateVersion: "1.2.0", downloadURL: safeURL) = insecureURL,
               safeURL == MarkLookVersionChecker.defaultDownloadURL else {
@@ -320,9 +320,15 @@ struct MarkLookApp: App {
             "https://github.com/smolkapps/marklook/../../other/repo",
             "https://smolkapps.com/marklook/%2E%2E/other",
             "https://smolkapps.com/marklook/%2e%2e%2fother",
+            "https://smolkapps.com/marklook/%2500",
+            "https://smolkapps.com/marklook/x%2500y",
+            "https://github.com/smolkapps/marklook/x%252500y",
             "https://smolkapps.com/marklook/./other",
             "https://smolkapps.com:8443/marklook/",
             "https://apps.apple.com/app/id123",
+            "https://apps.apple.com/zz/app/id6852961598",
+            "https://apps.apple.com/xx/app/marklook/id6852961598",
+            "https://apps.apple.com/aa/app/id6852961598",
             "https://user:pass@github.com/smolkapps/marklook",
         ]
         for bad in rejectedURLs {
@@ -334,10 +340,11 @@ struct MarkLookApp: App {
         }
 
         let acceptedURLs = [
-            "https://github.com/smolkapps/marklook/releases/download/v1.1.5/MarkLook-1.1.5.dmg",
+            "https://github.com/smolkapps/marklook/releases/download/v1.1.6/MarkLook-1.1.6.dmg",
             "https://smolkapps.com/marklook/",
             "https://smolkapps.com/apps/marklook/",
             "https://apps.apple.com/us/app/marklook/id6852961598",
+            "https://apps.apple.com/gb/app/marklook-quick-look/id6852961598?mt=12#info",
         ]
         for good in acceptedURLs {
             let resolved = MarkLookVersionChecker.validatedDownloadURL(good)
@@ -351,7 +358,7 @@ struct MarkLookApp: App {
         let liveShapeMaintOn = """
         {
           "app_id": "marklook",
-          "latest_version": "1.1.5",
+          "latest_version": "1.1.6",
           "min_supported_version": "1.1.0",
           "blocked_versions": [],
           "maintenance": {
@@ -359,7 +366,7 @@ struct MarkLookApp: App {
             "title": "Scheduled Maintenance",
             "message": "Update service offline briefly."
           },
-          "download_url": "https://github.com/smolkapps/marklook/releases/download/v1.1.5/MarkLook-1.1.5.dmg"
+          "download_url": "https://github.com/smolkapps/marklook/releases/download/v1.1.6/MarkLook-1.1.6.dmg"
         }
         """
         guard let decodedOn = try? JSONDecoder().decode(MarkLookVersionPolicy.self, from: Data(liveShapeMaintOn.utf8)),
@@ -368,16 +375,16 @@ struct MarkLookApp: App {
                 message: "Update service offline briefly.",
                 downloadURL: maintDL,
                 isMaintenance: true
-              ) = MarkLookVersionChecker.evaluate(policy: decodedOn, installedVersion: "1.1.5"),
-              maintDL.absoluteString == "https://github.com/smolkapps/marklook/releases/download/v1.1.5/MarkLook-1.1.5.dmg" else {
+              ) = MarkLookVersionChecker.evaluate(policy: decodedOn, installedVersion: "1.1.6"),
+              maintDL.absoluteString == "https://github.com/smolkapps/marklook/releases/download/v1.1.6/MarkLook-1.1.6.dmg" else {
             fputs("MarkLook self-test failed: nested maintenance.enabled=true or download_url did not evaluate properly\n", stderr)
             return 1
         }
 
         let liveShapeMaintOff = liveShapeMaintOn.replacingOccurrences(of: "\"enabled\": true", with: "\"enabled\": false")
         guard let decodedOff = try? JSONDecoder().decode(MarkLookVersionPolicy.self, from: Data(liveShapeMaintOff.utf8)),
-              case let .allowed(softUpdateVersion: nil, downloadURL: allowedDL) = MarkLookVersionChecker.evaluate(policy: decodedOff, installedVersion: "1.1.5"),
-              allowedDL.absoluteString == "https://github.com/smolkapps/marklook/releases/download/v1.1.5/MarkLook-1.1.5.dmg" else {
+              case let .allowed(softUpdateVersion: nil, downloadURL: allowedDL) = MarkLookVersionChecker.evaluate(policy: decodedOff, installedVersion: "1.1.6"),
+              allowedDL.absoluteString == "https://github.com/smolkapps/marklook/releases/download/v1.1.6/MarkLook-1.1.6.dmg" else {
             fputs("MarkLook self-test failed: nested maintenance.enabled=false did not allow current version\n", stderr)
             return 1
         }
