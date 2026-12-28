@@ -483,7 +483,15 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
                         wikilink_label.clear();
                     } else {
                         link_depth += 1;
-                        if let Some(safe_href) = sanitize_url(&dest_url, false) {
+                        let effective_dest: std::borrow::Cow<'_, str> =
+                            if matches!(link_type, pulldown_cmark::LinkType::Email)
+                                && !dest_url.to_ascii_lowercase().starts_with("mailto:")
+                            {
+                                std::borrow::Cow::Owned(format!("mailto:{}", dest_url))
+                            } else {
+                                std::borrow::Cow::Borrowed(dest_url.as_ref())
+                            };
+                        if let Some(safe_href) = sanitize_url(&effective_dest, false) {
                             if title.is_empty() {
                                 let _ = write!(body, "<a href=\"{}\">", escape_attr_str(&safe_href));
                             } else {
@@ -568,7 +576,9 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
                 TagEnd::Superscript => body.push_str("</sup>"),
                 TagEnd::Subscript => body.push_str("</sub>"),
             },
-            Event::Text(text) => render_inline_text(&text, link_depth > 0, &mut body),
+            Event::Text(text) => {
+                render_inline_text(&text, link_depth > 0 || sanitizer.in_anchor(), &mut body)
+            }
             Event::Code(code) => {
                 body.push_str("<code class=\"ml-inline-code\">");
                 body.push_str(&escape_html_str(&code));
@@ -577,7 +587,7 @@ pub fn render_document(markdown: &str, cfg: RenderConfig) -> String {
             Event::InlineMath(math) => render_math(&math, false, &mut body),
             Event::DisplayMath(math) => render_math(&math, true, &mut body),
             Event::Html(html) | Event::InlineHtml(html) => {
-                sanitizer.sanitize_fragment(&html, &mut body);
+                sanitizer.sanitize_fragment_with_context(&html, link_depth > 0, &mut body);
             }
             Event::FootnoteReference(name) => {
                 let _ = write!(
@@ -738,19 +748,31 @@ fn scan_bare_url(text: &str, start: usize) -> Option<(&str, usize)> {
         end += ch.len_utf8();
     }
     let mut candidate = &rest[..end];
+    // Pre-count delimiter balances once so trimming stays strictly O(N).
+    let mut paren_opens: usize = 0;
+    let mut paren_closes: usize = 0;
+    let mut bracket_opens: usize = 0;
+    let mut bracket_closes: usize = 0;
+    for &b in candidate.as_bytes() {
+        match b {
+            b'(' => paren_opens += 1,
+            b')' => paren_closes += 1,
+            b'[' => bracket_opens += 1,
+            b']' => bracket_closes += 1,
+            _ => {}
+        }
+    }
     // Trim common trailing sentence punctuation and unbalanced closing parens/brackets
     while let Some(last) = candidate.chars().next_back() {
         let should_strip = match last {
             '.' | ',' | ';' | ':' | '!' | '?' => true,
-            ')' => {
-                let opens = candidate.bytes().filter(|&b| b == b'(').count();
-                let closes = candidate.bytes().filter(|&b| b == b')').count();
-                closes > opens
+            ')' if paren_closes > paren_opens => {
+                paren_closes -= 1;
+                true
             }
-            ']' => {
-                let opens = candidate.bytes().filter(|&b| b == b'[').count();
-                let closes = candidate.bytes().filter(|&b| b == b']').count();
-                closes > opens
+            ']' if bracket_closes > bracket_opens => {
+                bracket_closes -= 1;
+                true
             }
             _ => false,
         };
@@ -820,14 +842,27 @@ fn scan_obsidian_tag(text: &str, hash_idx: usize) -> Option<(&str, usize)> {
     Some((&text[hash_idx..full_end], full_end))
 }
 
+const MAX_MATH_LEN: usize = 8_192;
+
 fn render_math(latex: &str, display: bool, out: &mut String) {
+    let trimmed = latex.trim();
     let style = if display {
         latex2mathml::DisplayStyle::Block
     } else {
         latex2mathml::DisplayStyle::Inline
     };
-    match latex2mathml::latex_to_mathml(latex.trim(), style) {
-        Ok(mml) => {
+    let converted = if trimmed.len() <= MAX_MATH_LEN {
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            latex2mathml::latex_to_mathml(trimmed, style)
+        }))
+        .ok()
+        .and_then(Result::ok)
+    } else {
+        None
+    };
+
+    match converted {
+        Some(mml) => {
             if display {
                 out.push_str("<div class=\"ml-math-block\">");
                 out.push_str(&mml);
@@ -838,18 +873,18 @@ fn render_math(latex: &str, display: bool, out: &mut String) {
                 out.push_str("</span>");
             }
         }
-        Err(_) => {
+        None => {
             if display {
                 let _ = write!(
                     out,
                     "<pre class=\"ml-math-fallback\"><code>{}</code></pre>\n",
-                    escape_html_str(latex.trim())
+                    escape_html_str(trimmed)
                 );
             } else {
                 let _ = write!(
                     out,
                     "<code class=\"ml-inline-code\">{}</code>",
-                    escape_html_str(latex.trim())
+                    escape_html_str(trimmed)
                 );
             }
         }
@@ -897,11 +932,41 @@ fn parse_inline_yaml_list(v: &str) -> Option<Vec<String>> {
     if inner.is_empty() {
         return Some(Vec::new());
     }
-    let items: Vec<String> = inner
-        .split(',')
-        .map(|part| strip_yaml_quotes(part).to_string())
-        .filter(|s| !s.is_empty())
-        .collect();
+    let mut items = Vec::new();
+    let mut quote: Option<char> = None;
+    let mut escaped = false;
+    let mut start = 0;
+
+    for (idx, ch) in inner.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        match quote {
+            Some(q) => {
+                if q == '"' && ch == '\\' {
+                    escaped = true;
+                } else if ch == q {
+                    quote = None;
+                }
+            }
+            None => {
+                if ch == '"' || ch == '\'' {
+                    quote = Some(ch);
+                } else if ch == ',' {
+                    let item = strip_yaml_quotes(&inner[start..idx]).to_string();
+                    if !item.is_empty() {
+                        items.push(item);
+                    }
+                    start = idx + 1;
+                }
+            }
+        }
+    }
+    let last = strip_yaml_quotes(&inner[start..]).to_string();
+    if !last.is_empty() {
+        items.push(last);
+    }
     Some(items)
 }
 
@@ -1145,6 +1210,9 @@ fn wrap_html_document(body: &str, cfg: RenderConfig) -> String {
     html.push_str(body);
     html.push_str("</article>\n");
     if cfg.show_footer && !cfg.thumbnail_mode {
+        #[cfg(feature = "mas")]
+        html.push_str("<footer class=\"ml-footer\">MarkLook by <strong>SmolkApps</strong></footer>\n");
+        #[cfg(not(feature = "mas"))]
         html.push_str(
             "<footer class=\"ml-footer\">MarkLook by <strong>SmolkApps</strong> &middot; <a href=\"https://ko-fi.com/msmolkin\">ko-fi.com/msmolkin</a></footer>\n",
         );

@@ -18,17 +18,70 @@ pub fn highlight_code(code: &str, lang: &str, line_numbers: bool, out: &mut Stri
 
     if line_numbers {
         out.push_str("<code class=\"ml-code ml-lines\">");
-        for line in highlighted.split('\n') {
-            out.push_str("<span class=\"ml-line\">");
-            out.push_str(line);
-            out.push_str("</span>\n");
-        }
+        emit_lines_balanced(&highlighted, out);
         out.push_str("</code>");
     } else {
         let _ = write!(out, "<code class=\"ml-code language-{}\">", escape_attr(lang));
         out.push_str(&highlighted);
         out.push_str("</code>");
     }
+}
+
+/// Splits pre-highlighted HTML (containing flat `<span class="tok-...">...</span>` tokens)
+/// into `<span class="ml-line">...</span>` wrappers while closing and reopening any active
+/// multiline token span across `\n` boundaries so every line is valid balanced HTML.
+fn emit_lines_balanced(highlighted: &str, out: &mut String) {
+    let mut active_span: Option<&str> = None;
+    let bytes = highlighted.as_bytes();
+    let len = bytes.len();
+    let mut i = 0;
+
+    out.push_str("<span class=\"ml-line\">");
+    while i < len {
+        if bytes[i] == b'\n' {
+            if active_span.is_some() {
+                out.push_str("</span>");
+            }
+            out.push_str("</span>\n<span class=\"ml-line\">");
+            if let Some(open_tag) = active_span {
+                out.push_str(open_tag);
+            }
+            i += 1;
+            continue;
+        }
+        if bytes[i] == b'<' {
+            if highlighted[i..].starts_with("<span ") {
+                if let Some(gt) = highlighted[i..].find('>') {
+                    let tag = &highlighted[i..=i + gt];
+                    active_span = Some(tag);
+                    out.push_str(tag);
+                    i += gt + 1;
+                    continue;
+                }
+            } else if highlighted[i..].starts_with("</span>") {
+                active_span = None;
+                out.push_str("</span>");
+                i += 7;
+                continue;
+            }
+        }
+        let next = highlighted[i..]
+            .find(|c| c == '\n' || c == '<')
+            .map(|p| i + p)
+            .unwrap_or(len);
+        if next == i {
+            let ch = highlighted[i..].chars().next().unwrap();
+            out.push(ch);
+            i += ch.len_utf8();
+        } else {
+            out.push_str(&highlighted[i..next]);
+            i = next;
+        }
+    }
+    if active_span.is_some() {
+        out.push_str("</span>");
+    }
+    out.push_str("</span>\n");
 }
 
 fn normalize_lang(lang: &str) -> &'static str {

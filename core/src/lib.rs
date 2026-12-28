@@ -6,6 +6,7 @@ use render::{render_document, RenderConfig};
 use std::slice;
 
 /// C FFI entry point: renders UTF-8 Markdown bytes into a complete UTF-8 HTML document.
+/// Catches any unexpected panic so unwinding never crosses the `extern "C"` boundary.
 #[no_mangle]
 pub unsafe extern "C" fn marklook_render_html(
     input_ptr: *const u8,
@@ -14,24 +15,26 @@ pub unsafe extern "C" fn marklook_render_html(
     base_font_size: u16,
     out_len: *mut usize,
 ) -> *mut u8 {
-    let input = if input_ptr.is_null() || input_len == 0 {
-        ""
-    } else {
+    let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let cfg = RenderConfig::from_flags(flags, base_font_size);
+        if input_ptr.is_null() || input_len == 0 {
+            return render_document("", cfg);
+        }
         let bytes = slice::from_raw_parts(input_ptr, input_len);
         match std::str::from_utf8(bytes) {
-            Ok(s) => s,
+            Ok(s) => render_document(s, cfg),
             Err(_) => {
-                // Lossy fallback for non-UTF-8 files
                 let owned = String::from_utf8_lossy(bytes).into_owned();
-                let cfg = RenderConfig::from_flags(flags, base_font_size);
-                let html = render_document(&owned, cfg);
-                return into_raw_buf(html, out_len);
+                render_document(&owned, cfg)
             }
         }
-    };
+    }));
 
-    let cfg = RenderConfig::from_flags(flags, base_font_size);
-    let html = render_document(input, cfg);
+    let html = res.unwrap_or_else(|_| {
+        String::from(
+            "<!DOCTYPE html><html><head><meta charset=\"utf-8\" /><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none';\" /></head><body><p>Preview unavailable.</p></body></html>\n",
+        )
+    });
     into_raw_buf(html, out_len)
 }
 
@@ -287,14 +290,97 @@ Do NOT tag hex colors #fff, #0969da, #1f2328, #ff00aa80, issue #42, URL https://
     }
 
     #[test]
-    fn footer_credits_smolkapps_and_kofi_and_is_toggleable() {
+    fn footer_credits_smolkapps_and_respects_mas_feature() {
         let md = "# Test";
         let with_footer = render_document(md, RenderConfig::from_flags(FLAG_SHOW_FOOTER, 15));
         assert!(with_footer.contains("SmolkApps"));
+        #[cfg(feature = "mas")]
+        assert!(!with_footer.contains("ko-fi.com"));
+        #[cfg(not(feature = "mas"))]
         assert!(with_footer.contains("https://ko-fi.com/msmolkin"));
 
         let without_footer = render_document(md, RenderConfig::from_flags(0, 15));
         assert!(!without_footer.contains("ko-fi.com/msmolkin"));
+        assert!(!without_footer.contains("<footer"));
+    }
+
+    #[test]
+    fn malformed_latex_middle_and_oversized_math_never_panic() {
+        let md = "Inline $\\middle x$ and block:\n\n$$\n\\middle {a}\n$$\n";
+        let html = render_document(md, RenderConfig::default());
+        assert!(html.contains("\\middle x"));
+        assert!(html.contains("\\middle {a}"));
+        assert!(!html.contains("<script"));
+
+        let giant = format!("${}$", "x+".repeat(6000));
+        let giant_html = render_document(&giant, RenderConfig::default());
+        assert!(giant_html.contains("ml-inline-code"));
+    }
+
+    #[test]
+    fn adversarial_inputs_stay_linear_without_quadratic_blowup() {
+        let start = std::time::Instant::now();
+        let parens = format!("https://example.com/{}", ")".repeat(50_000));
+        let lts = format!("{}>", "<".repeat(50_000));
+        let amps = format!("<a title=\"{}\">x</a>", "&".repeat(50_000));
+        let md = format!("{parens}\n\n{lts}\n\n{amps}\n");
+        let html = render_document(&md, RenderConfig::default());
+        let elapsed = start.elapsed();
+        assert!(html.contains("https://example.com/"));
+        assert!(
+            elapsed.as_millis() < 1500,
+            "Adversarial linear-time test took too long: {:?}",
+            elapsed
+        );
+    }
+
+    #[test]
+    fn preserves_raw_html_entities_and_prevents_nested_anchors() {
+        let md = "<p>AT&amp;T &mdash; 1 &lt; 2 &amp; a & b &#8212; &#x2014;</p>\n\n[outer <a href=\"https://b.example\">inner</a>](https://a.example)\n\n<a href=\"https://a.example\">https://b.example</a>\n";
+        let html = render_document(md, RenderConfig::default());
+        assert!(html.contains("AT&amp;T &mdash; 1 &lt; 2 &amp; a &amp; b &#8212; &#x2014;"));
+        assert!(!html.contains("&amp;amp;"));
+        assert!(!html.contains("&amp;mdash;"));
+        // Outer link stays, nested raw <a> suppressed
+        assert!(html.contains("<a href=\"https://a.example\">outer inner</a>"));
+        // Bare URL inside raw <a> must not emit a nested <a>
+        assert!(html.contains("<a href=\"https://a.example\">https://b.example</a>"));
+        assert!(!html.contains("<a href=\"https://b.example\">"));
+    }
+
+    #[test]
+    fn email_autolinks_emit_mailto_scheme() {
+        let md = "Contact <hello@example.com> today.";
+        let html = render_document(md, RenderConfig::default());
+        assert!(html.contains("<a href=\"mailto:hello@example.com\">hello@example.com</a>"));
+    }
+
+    #[test]
+    fn inline_yaml_list_preserves_quoted_commas() {
+        let md = "---\naliases: [\"Alpha, Beta\", 'One, Two', Plain]\n---\n\n# Body\n";
+        let html = render_document(md, RenderConfig::default());
+        assert!(html.contains("<th>aliases</th><td>Alpha, Beta, One, Two, Plain</td>"));
+        let md_tags = "---\ntags: [\"alpha, beta\", gamma]\n---\n\n# Body\n";
+        let html_tags = render_document(md_tags, RenderConfig::default());
+        assert!(html_tags.contains("<span class=\"ml-fm-tag\">alpha, beta</span>"));
+        assert!(html_tags.contains("<span class=\"ml-fm-tag\">gamma</span>"));
+    }
+
+    #[test]
+    fn multiline_syntax_highlighting_with_line_numbers_balances_spans() {
+        let md = "```rust\n/* comment line 1\ncomment line 2 */\nfn main() {}\n```\n";
+        let html = render_document(md, RenderConfig::from_flags(FLAG_LINE_NUMBERS, 15));
+        let lines_section = html.split("<code class=\"ml-code ml-lines\">").nth(1).unwrap();
+        let lines_section = lines_section.split("</code>").next().unwrap();
+        let line_chunks: Vec<&str> = lines_section.lines().collect();
+        assert_eq!(line_chunks.len(), 3);
+        for chunk in line_chunks {
+            assert!(chunk.starts_with("<span class=\"ml-line\">"));
+            assert!(chunk.ends_with("</span>"));
+            let opens = chunk.matches("<span").count();
+            let closes = chunk.matches("</span>").count();
+            assert_eq!(opens, closes, "Unbalanced spans on line: {chunk}");
+        }
     }
 
     #[test]

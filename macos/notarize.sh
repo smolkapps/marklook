@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD_DIR="${MARKLOOK_BUILD_DIR:-$ROOT_DIR/build}"
-VERSION="${MARKLOOK_VERSION:-1.1.0}"
+VERSION="${MARKLOOK_VERSION:-1.1.1}"
 APP_BUNDLE="${1:-$BUILD_DIR/MarkLook.app}"
 DMG_PATH="${2:-$BUILD_DIR/MarkLook-${VERSION}.dmg}"
 
@@ -45,16 +45,16 @@ PREVIEW_APPEX="$APP_BUNDLE/Contents/PlugIns/MarkLookPreview.appex"
 THUMB_APPEX="$APP_BUNDLE/Contents/PlugIns/MarkLookThumbnail.appex"
 
 echo "==> Signing $APP_BUNDLE inside-out with Developer ID ($SIGN_IDENTITY)"
-codesign "${KEYCHAIN_ARGS[@]}" --force --options runtime --timestamp \
+codesign ${KEYCHAIN_ARGS[@]+"${KEYCHAIN_ARGS[@]}"} --force --options runtime --timestamp \
   --identifier "org.smolkin.marklook.cli" \
   --sign "$SIGN_IDENTITY" "$APP_BUNDLE/Contents/Resources/marklook-cli"
-codesign "${KEYCHAIN_ARGS[@]}" --force --options runtime --timestamp \
+codesign ${KEYCHAIN_ARGS[@]+"${KEYCHAIN_ARGS[@]}"} --force --options runtime --timestamp \
   --entitlements "$BUILD_DIR/ext.entitlements" \
   --sign "$SIGN_IDENTITY" "$PREVIEW_APPEX"
-codesign "${KEYCHAIN_ARGS[@]}" --force --options runtime --timestamp \
+codesign ${KEYCHAIN_ARGS[@]+"${KEYCHAIN_ARGS[@]}"} --force --options runtime --timestamp \
   --entitlements "$BUILD_DIR/ext.entitlements" \
   --sign "$SIGN_IDENTITY" "$THUMB_APPEX"
-codesign "${KEYCHAIN_ARGS[@]}" --force --options runtime --timestamp \
+codesign ${KEYCHAIN_ARGS[@]+"${KEYCHAIN_ARGS[@]}"} --force --options runtime --timestamp \
   --entitlements "$BUILD_DIR/app.entitlements" \
   --sign "$SIGN_IDENTITY" "$APP_BUNDLE"
 
@@ -91,7 +91,7 @@ spctl -a -vvv -t exec "$APP_BUNDLE"
 
 echo "==> Packaging & signing DMG: $DMG_PATH"
 "$ROOT_DIR/macos/package_dmg.sh" "$APP_BUNDLE" "$DMG_PATH"
-codesign "${KEYCHAIN_ARGS[@]}" --force --timestamp --sign "$SIGN_IDENTITY" "$DMG_PATH"
+codesign ${KEYCHAIN_ARGS[@]+"${KEYCHAIN_ARGS[@]}"} --force --timestamp --sign "$SIGN_IDENTITY" "$DMG_PATH"
 
 echo "==> Notarizing & stapling $DMG_PATH"
 xcrun notarytool submit "$DMG_PATH" "${NOTARY_ARGS[@]}" --wait

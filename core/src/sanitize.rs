@@ -1,5 +1,3 @@
-use crate::highlight::escape_html_str;
-
 /// Strict attribute escaping (escapes &, <, >, ", ').
 pub fn escape_attr_str(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
@@ -97,6 +95,10 @@ pub struct HtmlSanitizer {
     /// Stack of dangerous container elements whose inner content is being dropped
     /// (e.g. `script`, `style`, `svg`, `math`, `iframe`, `object`, `template`, `noscript`).
     dropped_stack: Vec<String>,
+    /// Depth of emitted raw HTML `<a>` elements currently open.
+    anchor_depth: usize,
+    /// Depth of suppressed nested raw HTML `<a>` elements so matching `</a>` tags are also suppressed.
+    suppressed_anchor_depth: usize,
 }
 
 impl HtmlSanitizer {
@@ -109,16 +111,35 @@ impl HtmlSanitizer {
         !self.dropped_stack.is_empty()
     }
 
-    /// Resets inline dropped state at block boundaries so an unclosed `<script>` in a paragraph
-    /// cannot swallow the rest of a Markdown document.
+    /// Returns true if currently inside an open raw HTML `<a>` tag.
+    pub fn in_anchor(&self) -> bool {
+        self.anchor_depth > 0
+    }
+
+    /// Resets inline dropped and anchor state at block boundaries so an unclosed `<script>`
+    /// or `<a>` in a paragraph cannot corrupt the rest of a Markdown document.
     pub fn reset_inline_drop(&mut self) {
         self.dropped_stack.clear();
+        self.anchor_depth = 0;
+        self.suppressed_anchor_depth = 0;
     }
 
     /// Sanitizes a raw HTML fragment (block or inline) using a strict tag & attribute allowlist.
     pub fn sanitize_fragment(&mut self, input: &str, out: &mut String) {
+        self.sanitize_fragment_with_context(input, false, out);
+    }
+
+    /// Sanitizes a raw HTML fragment while respecting whether the enclosing Markdown context
+    /// is already inside an `<a>` link (preventing nested `<a>` elements).
+    pub fn sanitize_fragment_with_context(
+        &mut self,
+        input: &str,
+        outer_in_link: bool,
+        out: &mut String,
+    ) {
         let bytes = input.as_bytes();
         let len = bytes.len();
+        let last_gt = input.rfind('>');
         let mut i = 0;
 
         while i < len {
@@ -130,9 +151,9 @@ impl HtmlSanitizer {
                 };
                 i += rel_lt;
                 if i + 1 < len && bytes[i + 1] == b'/' {
-                    if let Some(tag_end) = find_tag_end(input, i) {
+                    if let Some(tag_end) = find_tag_end(input, i, last_gt) {
                         let inner = &input[i + 1..tag_end];
-                        self.process_tag(inner, out);
+                        self.process_tag(inner, outer_in_link, out);
                         i = tag_end + 1;
                         continue;
                     }
@@ -162,10 +183,10 @@ impl HtmlSanitizer {
                     continue;
                 }
 
-                // Locate tag end `>` respecting quoted attribute values
-                if let Some(tag_end) = find_tag_end(input, i) {
+                // Locate tag end `>` respecting quoted attribute values in bounded O(1) amortized time
+                if let Some(tag_end) = find_tag_end(input, i, last_gt) {
                     let inner = &input[i + 1..tag_end];
-                    self.process_tag(inner, out);
+                    self.process_tag(inner, outer_in_link, out);
                     i = tag_end + 1;
                     continue;
                 } else {
@@ -178,16 +199,16 @@ impl HtmlSanitizer {
                 }
             }
 
-            // Text between tags
+            // Text between tags — preserve valid HTML character references without double-escaping
             let next_lt = input[i..].find('<').map(|p| i + p).unwrap_or(len);
             if !self.is_dropping() {
-                out.push_str(&escape_html_str(&input[i..next_lt]));
+                escape_html_preserving_entities(&input[i..next_lt], out);
             }
             i = next_lt;
         }
     }
 
-    fn process_tag(&mut self, inner: &str, out: &mut String) {
+    fn process_tag(&mut self, inner: &str, outer_in_link: bool, out: &mut String) {
         let trimmed = inner.trim();
         if trimmed.is_empty() {
             return;
@@ -219,6 +240,16 @@ impl HtmlSanitizer {
             if self.is_dropping() {
                 return;
             }
+            if tag_name == "a" {
+                if self.suppressed_anchor_depth > 0 {
+                    self.suppressed_anchor_depth -= 1;
+                    return;
+                }
+                if self.anchor_depth == 0 {
+                    return;
+                }
+                self.anchor_depth -= 1;
+            }
             if is_allowed_tag(&tag_name) && !is_void_tag(&tag_name) {
                 out.push_str("</");
                 out.push_str(&tag_name);
@@ -241,6 +272,18 @@ impl HtmlSanitizer {
 
         if !is_allowed_tag(&tag_name) {
             return;
+        }
+
+        if tag_name == "a" {
+            if outer_in_link || self.anchor_depth > 0 {
+                if !is_self_closing {
+                    self.suppressed_anchor_depth += 1;
+                }
+                return;
+            }
+            if !is_self_closing {
+                self.anchor_depth += 1;
+            }
         }
 
         let attr_slice = if is_self_closing {
@@ -271,12 +314,98 @@ impl HtmlSanitizer {
     }
 }
 
-fn find_tag_end(s: &str, start: usize) -> Option<usize> {
+/// Escapes `<`, `>`, `"` unconditionally and `&` unless it begins a syntactically valid
+/// HTML character reference (`&name;`, `&#123;`, `&#x1F;`), preventing double-escaping of
+/// benign entities inside raw HTML text while staying strictly O(N).
+fn escape_html_preserving_entities(s: &str, out: &mut String) {
     let bytes = s.as_bytes();
     let len = bytes.len();
+    let mut i = 0;
+    while i < len {
+        match bytes[i] {
+            b'<' => {
+                out.push_str("&lt;");
+                i += 1;
+            }
+            b'>' => {
+                out.push_str("&gt;");
+                i += 1;
+            }
+            b'"' => {
+                out.push_str("&quot;");
+                i += 1;
+            }
+            b'&' => {
+                if let Some(end) = valid_entity_end(bytes, i) {
+                    out.push_str(&s[i..=end]);
+                    i = end + 1;
+                } else {
+                    out.push_str("&amp;");
+                    i += 1;
+                }
+            }
+            _ => {
+                let ch = s[i..].chars().next().unwrap();
+                out.push(ch);
+                i += ch.len_utf8();
+            }
+        }
+    }
+}
+
+fn valid_entity_end(bytes: &[u8], amp_idx: usize) -> Option<usize> {
+    let len = bytes.len();
+    let max_end = (amp_idx + 34).min(len);
+    let rel_semi = bytes[amp_idx + 1..max_end].iter().position(|&b| b == b';')?;
+    let body = &bytes[amp_idx + 1..amp_idx + 1 + rel_semi];
+    if body.is_empty() {
+        return None;
+    }
+    let valid = if body[0] == b'#' {
+        if body.len() >= 3 && (body[1] == b'x' || body[1] == b'X') {
+            body.len() <= 8
+                && body[2..].iter().all(|b| b.is_ascii_hexdigit())
+                && std::str::from_utf8(&body[2..])
+                    .ok()
+                    .and_then(|h| u32::from_str_radix(h, 16).ok())
+                    .and_then(char::from_u32)
+                    .is_some()
+        } else if body.len() >= 2 {
+            body.len() <= 8
+                && body[1..].iter().all(|b| b.is_ascii_digit())
+                && std::str::from_utf8(&body[1..])
+                    .ok()
+                    .and_then(|d| d.parse::<u32>().ok())
+                    .and_then(char::from_u32)
+                    .is_some()
+        } else {
+            false
+        }
+    } else {
+        body.len() >= 2
+            && body.len() <= 32
+            && body[0].is_ascii_alphabetic()
+            && body[1..].iter().all(|b| b.is_ascii_alphanumeric())
+    };
+    if valid {
+        Some(amp_idx + 1 + rel_semi)
+    } else {
+        None
+    }
+}
+
+const MAX_TAG_SCAN_BYTES: usize = 16_384;
+
+fn find_tag_end(s: &str, start: usize, last_gt: Option<usize>) -> Option<usize> {
+    let gt_limit = last_gt?;
+    if start >= gt_limit {
+        return None;
+    }
+    let bytes = s.as_bytes();
+    let end_limit = bytes.len().min(start + MAX_TAG_SCAN_BYTES);
     let mut i = start + 1;
     let mut quote: Option<u8> = None;
-    while i < len {
+    while i < end_limit {
         let b = bytes[i];
         match quote {
             Some(q) => {
@@ -287,6 +416,9 @@ fn find_tag_end(s: &str, start: usize) -> Option<usize> {
             None => {
                 if b == b'"' || b == b'\'' {
                     quote = Some(b);
+                } else if b == b'<' {
+                    // Valid HTML tags never contain an unquoted `<`; abort immediately in O(1)
+                    return None;
                 } else if b == b'>' {
                     return Some(i);
                 }
@@ -367,7 +499,7 @@ fn parse_attributes(s: &str) -> Vec<(String, String)> {
 }
 
 /// Decodes common HTML entities (including numeric `&#x6a;` / `&#106;`) so encoded
-/// `javascript:` payloads cannot slip past `sanitize_url`.
+/// `javascript:` payloads cannot slip past `sanitize_url`. Bounded to O(N) time.
 fn decode_basic_entities(s: &str) -> String {
     if !s.contains('&') {
         return s.to_string();
@@ -378,9 +510,9 @@ fn decode_basic_entities(s: &str) -> String {
     let mut i = 0;
     while i < len {
         if bytes[i] == b'&' {
-            let rest = &s[i + 1..];
-            if let Some(semi) = rest.find(';').filter(|&p| p <= 12) {
-                let ent = &rest[..semi];
+            let search_end = (i + 1 + 13).min(len);
+            if let Some(semi) = bytes[i + 1..search_end].iter().position(|&b| b == b';') {
+                let ent = &s[i + 1..i + 1 + semi];
                 if let Some(decoded) = decode_entity(ent) {
                     out.push(decoded);
                     i += 1 + semi + 1;

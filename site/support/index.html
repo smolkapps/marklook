@@ -20,7 +20,7 @@
   <meta property="og:title" content="Setup, Troubleshooting &amp; CLI Reference — MarkLook" />
   <meta property="og:description" content="Install MarkLook on macOS 14+, manage Quick Look extension priority, verify notarization, and run marklook-cli." />
   <meta property="og:url" content="https://smolkapps.com/marklook/support/" />
-  <meta property="og:image" content="https://smolkapps.com/marklook/assets/og-marklook.png?v=110" />
+  <meta property="og:image" content="https://smolkapps.com/marklook/assets/og-marklook.png?v=111" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="MarkLook macOS Quick Look Markdown preview card" />
@@ -28,11 +28,11 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Setup, Troubleshooting &amp; CLI Reference — MarkLook" />
   <meta name="twitter:description" content="Install MarkLook on macOS 14+, manage Quick Look extension priority, verify notarization, and run marklook-cli." />
-  <meta name="twitter:image" content="https://smolkapps.com/marklook/assets/og-marklook.png?v=110" />
+  <meta name="twitter:image" content="https://smolkapps.com/marklook/assets/og-marklook.png?v=111" />
   <meta name="twitter:image:alt" content="MarkLook macOS Quick Look Markdown preview card" />
 
-  <link rel="stylesheet" href="/marklook/assets/styles.css?v=110" />
-  <script defer src="/marklook/assets/app.js?v=110"></script>
+  <link rel="stylesheet" href="/marklook/assets/styles.css?v=111" />
+  <script defer src="/marklook/assets/app.js?v=111"></script>
   <script defer src="https://umami.smolkin.org/script.js" data-website-id="0ee0e19b-b29b-4c98-b3f6-a92a43b4ba5a" data-do-not-track="true" data-domains="smolkapps.com,www.smolkapps.com" data-exclude-hash="true"></script>
 </head>
 <body>
@@ -84,9 +84,9 @@ qlmanage -r &amp;&amp; qlmanage -r cache</code></pre>
 
     <h2 id="verify">5. Verify Download Integrity &amp; Notarization</h2>
     <p>Every official DMG is signed with <code>Developer ID Application: Michael Smolkin (4R42A425CK)</code> and double-notarized by Apple. Check any download locally:</p>
-    <pre><code>shasum -a 256 MarkLook-1.1.0.dmg
-spctl -a -vvv -t open --context context:primary-signature MarkLook-1.1.0.dmg
-xcrun stapler validate MarkLook-1.1.0.dmg</code></pre>
+    <pre><code>shasum -a 256 MarkLook-1.1.1.dmg
+spctl -a -vvv -t open --context context:primary-signature MarkLook-1.1.1.dmg
+xcrun stapler validate MarkLook-1.1.1.dmg</code></pre>
 
     <h2 id="issues">6. Bug Reports &amp; Support</h2>
     <p>Report rendering edge cases or macOS issues at <a href="https://github.com/smolkapps/marklook/issues">github.com/smolkapps/marklook/issues</a>. If MarkLook saves you time, you can support ongoing development at <a href="https://ko-fi.com/msmolkin">ko-fi.com/msmolkin</a>.</p>
@@ -94,7 +94,7 @@ xcrun stapler validate MarkLook-1.1.0.dmg</code></pre>
 
   <footer class="site">
     <div class="wrap foot">
-      <span>Copyright &copy; 2026 Smolk Apps &middot; MIT License</span>
+      <span>Copyright &copy; 2025 Smolk Apps &middot; MIT License</span>
       <nav class="foot-links" aria-label="Footer navigation">
         <a href="/marklook/">Overview</a>
         <a href="/marklook/privacy/">Privacy</a>

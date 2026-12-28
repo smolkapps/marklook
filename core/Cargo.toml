@@ -1,9 +1,13 @@
 [package]
 name = "marklook-core"
-version = "1.1.0"
+version = "1.1.1"
 edition = "2021"
 description = "Fast native Markdown-to-HTML renderer for MarkLook (macOS Quick Look)"
 license = "MIT"
+
+[features]
+default = []
+mas = []
 
 [lib]
 name = "marklook_core"
@@ -22,4 +26,4 @@ opt-level = 3
 lto = true
 codegen-units = 1
 strip = "symbols"
-panic = "abort"
+panic = "unwind"

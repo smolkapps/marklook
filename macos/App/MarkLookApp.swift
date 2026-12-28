@@ -9,12 +9,37 @@ extension Notification.Name {
     static let markLookResetSample = Notification.Name("org.smolkin.marklook.resetSample")
 }
 
+private var appCurrentVersion: String {
+    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.1"
+}
+
+private final class LockedResult<T>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: T
+
+    init(_ initial: T) {
+        storage = initial
+    }
+
+    func set(_ value: T) {
+        lock.lock()
+        storage = value
+        lock.unlock()
+    }
+
+    func get() -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return storage
+    }
+}
+
 @main
 struct MarkLookApp: App {
     init() {
         let args = CommandLine.arguments
         if args.contains("--version") {
-            print("MarkLook \(MarkLookVersionChecker.currentVersion)")
+            print("MarkLook \(appCurrentVersion)")
             exit(0)
         }
         if args.contains("--self-test") {
@@ -66,6 +91,7 @@ struct MarkLookApp: App {
         tags:
           - obsidian
           - rust
+        aliases: ["Alpha, Beta", Gamma]
         summary: |
           Line one
           Line two
@@ -73,7 +99,7 @@ struct MarkLookApp: App {
 
         # Heading
 
-        See [[Note|Alias]], ==highlight==, #project/marklook, #0969da, and $E = mc^2$.
+        See [[Note|Alias]], ==highlight==, #project/marklook, #0969da, <hello@example.com>, $E = mc^2$, and malformed math $\\middle x$.
 
         > [!NOTE]
         > Callout body.
@@ -83,6 +109,8 @@ struct MarkLookApp: App {
         > > Nested tip.
 
         ![A **bold** `code "quoted"` <tag> alt](diagram.png)
+
+        <p>AT&amp;T &mdash; 1 &lt; 2</p>
 
         <script>alert(1)</script>
         <img src="x" onerror="alert(2)">
@@ -103,15 +131,19 @@ struct MarkLookApp: App {
         let html = MarkLookBridge.renderHTML(markdown: sample, settings: settings)
         let lower = html.lowercased()
         let article = html.components(separatedBy: "<article class=\"ml-doc\">").dropFirst().first ?? ""
-        let checks: [(String, Bool)] = [
+        var checks: [(String, Bool)] = [
             ("h1", article.contains("<h1>Heading</h1>")),
             ("wikilink", article.contains("ml-wikilink")),
             ("mark", article.contains("<mark>highlight</mark>")),
             ("obsidian-tag", article.contains("<span class=\"ml-tag\">#project/marklook</span>")),
             ("no-hex-tag", !article.contains("<span class=\"ml-tag\">#0969da</span>")),
+            ("email-mailto", article.contains("href=\"mailto:hello@example.com\"")),
             ("fm-tag", article.contains("<span class=\"ml-fm-tag\">obsidian</span>")),
+            ("fm-quoted-comma", article.contains("Alpha, Beta, Gamma")),
             ("fm-multiline", article.contains("Line one<br />Line two")),
             ("mathml", article.contains("<math")),
+            ("malformed-math-fallback", article.contains("\\middle x")),
+            ("raw-html-entities", article.contains("AT&amp;T &mdash; 1 &lt; 2") && !article.contains("&amp;amp;")),
             ("callout-note", article.contains("<blockquote class=\"ml-callout ml-callout-note\">")),
             ("callout-tip", article.contains("<blockquote class=\"ml-callout ml-callout-tip\">")),
             ("img-alt-escaped", article.contains("alt=\"A bold code &quot;quoted&quot; &lt;tag&gt; alt\"")),
@@ -124,6 +156,11 @@ struct MarkLookApp: App {
             ("no-js-url", !lower.contains("javascript:")),
             ("no-raw-style", !lower.contains("body { display: none")),
         ]
+        #if MARKLOOK_MAS
+        checks.append(("mas-no-kofi", !lower.contains("ko-fi.com")))
+        checks.append(("mas-no-github-url", !lower.contains("github.com")))
+        #endif
+
         for (name, ok) in checks where !ok {
             fputs("MarkLook self-test failed on check '\(name)'\n", stderr)
             return 1
@@ -155,51 +192,63 @@ struct MarkLookApp: App {
             return 1
         }
 
-        // Verify VersionPolicy comparator, hard block, blocked_versions, maintenance block, i18n override, soft update, and fail-open
+        #if !MARKLOOK_MAS
+        // Verify VersionPolicy comparator, app_id matching, HTTPS URL allowlist, hard/maintenance blocks, i18n, and fail-open
         let currentOk = MarkLookVersionChecker.evaluate(
-            policy: MarkLookVersionPolicy(min_supported_version: "1.1.0", latest_version: "1.1.0"),
-            installedVersion: "1.1.0"
+            policy: MarkLookVersionPolicy(app_id: "marklook", min_supported_version: "1.1.1", latest_version: "1.1.1"),
+            installedVersion: "1.1.1"
         )
         guard case .allowed(softUpdateVersion: nil, _) = currentOk else {
-            fputs("MarkLook self-test failed: expected current version 1.1.0 to be allowed\n", stderr)
+            fputs("MarkLook self-test failed: expected current version 1.1.1 to be allowed\n", stderr)
             return 1
         }
 
-        let soft = MarkLookVersionChecker.evaluate(
-            policy: MarkLookVersionPolicy(min_supported_version: "1.0.0", latest_version: "1.2.0"),
-            installedVersion: "1.1.0"
+        let wrongApp = MarkLookVersionChecker.evaluate(
+            policy: MarkLookVersionPolicy(app_id: "other-app", min_supported_version: "9.9.9", latest_version: "9.9.9", maintenance_mode: true),
+            installedVersion: "1.1.1"
         )
-        guard case .allowed(softUpdateVersion: "1.2.0", _) = soft else {
-            fputs("MarkLook self-test failed: expected soft update 1.2.0\n", stderr)
+        guard wrongApp == nil else {
+            fputs("MarkLook self-test failed: expected mismatched app_id policy to be ignored\n", stderr)
+            return 1
+        }
+
+        let insecureURL = MarkLookVersionChecker.evaluate(
+            policy: MarkLookVersionPolicy(app_id: "marklook", min_supported_version: "1.0.0", latest_version: "1.2.0", store_url_fallback: "http://evil.example/payload"),
+            installedVersion: "1.1.1"
+        )
+        guard case let .allowed(softUpdateVersion: "1.2.0", downloadURL: safeURL) = insecureURL,
+              safeURL == MarkLookVersionChecker.defaultDownloadURL else {
+            fputs("MarkLook self-test failed: expected insecure store_url_fallback to fall back to default HTTPS URL\n", stderr)
             return 1
         }
 
         let hardBlock = MarkLookVersionChecker.evaluate(
-            policy: MarkLookVersionPolicy(min_supported_version: "2.0.0", latest_version: "2.0.0"),
-            installedVersion: "1.1.0"
+            policy: MarkLookVersionPolicy(app_id: "marklook", min_supported_version: "2.0.0", latest_version: "2.0.0"),
+            installedVersion: "1.1.1"
         )
         guard case .blocked(_, _, _, isMaintenance: false) = hardBlock else {
-            fputs("MarkLook self-test failed: expected min_supported_version 2.0.0 to block 1.1.0\n", stderr)
+            fputs("MarkLook self-test failed: expected min_supported_version 2.0.0 to block 1.1.1\n", stderr)
             return 1
         }
 
         let explicitBlock = MarkLookVersionChecker.evaluate(
-            policy: MarkLookVersionPolicy(min_supported_version: "1.0.0", latest_version: "1.2.0", blocked_versions: ["1.1.0"]),
-            installedVersion: "1.1.0"
+            policy: MarkLookVersionPolicy(app_id: "marklook", min_supported_version: "1.0.0", latest_version: "1.2.0", blocked_versions: ["1.1.1"]),
+            installedVersion: "1.1.1"
         )
         guard case .blocked(_, _, _, isMaintenance: false) = explicitBlock else {
-            fputs("MarkLook self-test failed: expected blocked_versions to block 1.1.0\n", stderr)
+            fputs("MarkLook self-test failed: expected blocked_versions to block 1.1.1\n", stderr)
             return 1
         }
 
         let i18nMaint = MarkLookVersionChecker.evaluate(
             policy: MarkLookVersionPolicy(
+                app_id: "marklook",
                 min_supported_version: "1.0.0",
-                latest_version: "1.1.0",
+                latest_version: "1.1.1",
                 maintenance_mode: true,
                 i18n: ["ja": ["maintenance_title": "メンテナンス中"]]
             ),
-            installedVersion: "1.1.0",
+            installedVersion: "1.1.1",
             preferredLocale: "ja"
         )
         guard case .blocked(title: "メンテナンス中", _, _, isMaintenance: true) = i18nMaint else {
@@ -208,26 +257,27 @@ struct MarkLookApp: App {
         }
 
         let sem = DispatchSemaphore(value: 0)
-        let box = UnsafeMutablePointer<Bool>.allocate(capacity: 1)
-        box.initialize(to: false)
-        defer {
-            box.deinitialize(count: 1)
-            box.deallocate()
-        }
+        let box = LockedResult<Bool>(false)
         Task.detached {
             let res = await MarkLookVersionChecker.checkRemote(url: URL(string: "http://127.0.0.1:1/unreachable.json")!)
-            if case .allowed(softUpdateVersion: nil, _) = res {
-                box.pointee = true
+            if res == nil {
+                box.set(true)
             }
             sem.signal()
         }
-        _ = sem.wait(timeout: .now() + 4.5)
-        guard box.pointee else {
-            fputs("MarkLook self-test failed: unreachable policy endpoint did not fail open\n", stderr)
+        let waitRes = sem.wait(timeout: .now() + 4.5)
+        guard waitRes == .success, box.get() else {
+            fputs("MarkLook self-test failed: unreachable policy endpoint did not return nil fail-open\n", stderr)
             return 1
         }
+        #endif
 
-        print("MarkLook self-test passed (arch=\(archName), version=\(MarkLookVersionChecker.currentVersion))")
+        #if MARKLOOK_MAS
+        let flavor = "mas"
+        #else
+        let flavor = "direct"
+        #endif
+        print("MarkLook self-test passed (arch=\(archName), version=\(appCurrentVersion), flavor=\(flavor))")
         return 0
     }
 }
@@ -238,9 +288,13 @@ struct ContentView: View {
     @State private var lineNumbers: Bool
     @State private var baseFontSize: Double
     @State private var theme: MarkLookTheme
+    #if !MARKLOOK_MAS
     @State private var hasPromptedUpdates: Bool
     @State private var autoCheckUpdates: Bool
     @State private var versionEval: MarkLookVersionEvaluation?
+    @State private var updateCheckTask: Task<Void, Never>?
+    @State private var updateCheckGen: Int = 0
+    #endif
 
     @State private var openedFileURL: URL?
     @State private var openedMarkdown: String?
@@ -293,8 +347,17 @@ struct ContentView: View {
         _lineNumbers = State(initialValue: s.lineNumbers)
         _baseFontSize = State(initialValue: Double(s.baseFontSize))
         _theme = State(initialValue: s.theme)
+        #if !MARKLOOK_MAS
         _hasPromptedUpdates = State(initialValue: MarkLookVersionChecker.hasPromptedForUpdateChecks)
         _autoCheckUpdates = State(initialValue: MarkLookVersionChecker.autoCheckUpdates)
+        #endif
+    }
+
+    private var isBlocked: Bool {
+        #if !MARKLOOK_MAS
+        if case .blocked = versionEval { return true }
+        #endif
+        return false
     }
 
     private var currentSettings: MarkLookSettings {
@@ -323,11 +386,12 @@ struct ContentView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("MarkLook")
                                 .font(.title2.weight(.semibold))
-                            Text("v\(MarkLookVersionChecker.currentVersion) · Quick Look & Thumbnails")
+                            Text("v\(appCurrentVersion) · Quick Look & Thumbnails")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
 
+                        #if !MARKLOOK_MAS
                         if !hasPromptedUpdates {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text("Check for MarkLook updates automatically?")
@@ -349,6 +413,7 @@ struct ContentView: View {
                                         MarkLookVersionChecker.autoCheckUpdates = false
                                         autoCheckUpdates = false
                                         hasPromptedUpdates = true
+                                        cancelUpdateCheck()
                                     }
                                     .controlSize(.small)
                                 }
@@ -357,6 +422,7 @@ struct ContentView: View {
                             .background(Color(nsColor: .controlBackgroundColor))
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                         }
+                        #endif
 
                         Form {
                             Picker("Preview theme", selection: $theme) {
@@ -369,9 +435,11 @@ struct ContentView: View {
                             Toggle("Show code line numbers", isOn: $lineNumbers)
                             Toggle("Show SmolkApps footer", isOn: $showFooter)
 
+                            #if !MARKLOOK_MAS
                             if hasPromptedUpdates {
                                 Toggle("Check for updates automatically", isOn: $autoCheckUpdates)
                             }
+                            #endif
 
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
@@ -390,12 +458,16 @@ struct ContentView: View {
                         .onChange(of: showFrontmatter) { save() }
                         .onChange(of: lineNumbers) { save() }
                         .onChange(of: baseFontSize) { save() }
+                        #if !MARKLOOK_MAS
                         .onChange(of: autoCheckUpdates) {
                             MarkLookVersionChecker.autoCheckUpdates = autoCheckUpdates
                             if autoCheckUpdates {
                                 runUpdateCheckIfConsented()
+                            } else {
+                                cancelUpdateCheck()
                             }
                         }
+                        #endif
 
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Quick Look Setup")
@@ -417,6 +489,7 @@ struct ContentView: View {
                             }
                             .controlSize(.small)
 
+                            #if !MARKLOOK_MAS
                             if case let .allowed(softUpdateVersion: .some(ver), downloadURL: url) = versionEval {
                                 Link("Update available (v\(ver))", destination: url)
                                     .font(.footnote.weight(.medium))
@@ -424,6 +497,7 @@ struct ContentView: View {
 
                             Link("Support SmolkApps on Ko-fi", destination: URL(string: "https://ko-fi.com/msmolkin")!)
                                 .font(.footnote)
+                            #endif
                         }
                         .padding(.horizontal, 4)
                     }
@@ -476,7 +550,7 @@ struct ContentView: View {
 
                     HTMLPreviewView(html: renderedHTML)
                         .overlay {
-                            if isDropTargeted {
+                            if isDropTargeted && !isBlocked {
                                 RoundedRectangle(cornerRadius: 8)
                                     .stroke(Color.accentColor, lineWidth: 2)
                                     .background(Color.accentColor.opacity(0.08))
@@ -493,7 +567,10 @@ struct ContentView: View {
                 }
                 .frame(minWidth: 480)
             }
+            .disabled(isBlocked)
+            .allowsHitTesting(!isBlocked)
 
+            #if !MARKLOOK_MAS
             if case let .blocked(title, message, downloadURL, _) = versionEval {
                 Color.black.opacity(0.45)
                     .ignoresSafeArea()
@@ -514,31 +591,39 @@ struct ContentView: View {
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
                 .shadow(radius: 16)
             }
+            #endif
         }
         .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
-            handleFileDrop(providers: providers)
+            guard !isBlocked else { return false }
+            return handleFileDrop(providers: providers)
         }
         .onOpenURL { url in
+            guard !isBlocked else { return }
             if url.isFileURL {
                 loadMarkdownFile(url: url)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .markLookOpenFile)) { _ in
+            guard !isBlocked else { return }
             openFilePanel()
         }
         .onReceive(NotificationCenter.default.publisher(for: .markLookReloadFile)) { _ in
+            guard !isBlocked else { return }
             if let url = openedFileURL {
                 loadMarkdownFile(url: url)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .markLookResetSample)) { _ in
+            guard !isBlocked else { return }
             openedFileURL = nil
             openedMarkdown = nil
             loadErrorMessage = nil
         }
+        #if !MARKLOOK_MAS
         .task {
             runUpdateCheckIfConsented()
         }
+        #endif
     }
 
     private func save() {
@@ -546,6 +631,7 @@ struct ContentView: View {
     }
 
     private func openFilePanel() {
+        guard !isBlocked else { return }
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
@@ -564,6 +650,7 @@ struct ContentView: View {
     }
 
     private func handleFileDrop(providers: [NSItemProvider]) -> Bool {
+        guard !isBlocked else { return false }
         guard let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }) else {
             return false
         }
@@ -578,6 +665,7 @@ struct ContentView: View {
             }
             guard let fileURL = url, fileURL.isFileURL else { return }
             DispatchQueue.main.async {
+                guard !isBlocked else { return }
                 loadMarkdownFile(url: fileURL)
             }
         }
@@ -585,6 +673,7 @@ struct ContentView: View {
     }
 
     private func loadMarkdownFile(url: URL) {
+        guard !isBlocked else { return }
         let accessing = url.startAccessingSecurityScopedResource()
         defer {
             if accessing {
@@ -612,31 +701,76 @@ struct ContentView: View {
         }
     }
 
+    #if !MARKLOOK_MAS
+    private func cancelUpdateCheck() {
+        updateCheckGen += 1
+        updateCheckTask?.cancel()
+        updateCheckTask = nil
+    }
+
     private func runUpdateCheckIfConsented() {
         guard hasPromptedUpdates && autoCheckUpdates else { return }
+        updateCheckGen += 1
+        let gen = updateCheckGen
+        updateCheckTask?.cancel()
         let overrideURL = ProcessInfo.processInfo.environment["MARKLOOK_VERSION_POLICY_URL"].flatMap(URL.init(string:))
         let url = overrideURL ?? MarkLookVersionChecker.defaultPolicyURL
-        Task {
+        updateCheckTask = Task {
             let result = await MarkLookVersionChecker.checkRemote(url: url)
+            guard !Task.isCancelled else { return }
             await MainActor.run {
-                versionEval = result
+                guard gen == updateCheckGen, autoCheckUpdates else { return }
+                // Preserve existing state (especially .blocked) on transient nil errors
+                if let result {
+                    versionEval = result
+                }
             }
         }
     }
+    #endif
 }
 
 struct HTMLPreviewView: NSViewRepresentable {
     let html: String
 
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
     func makeNSView(context: Context) -> WKWebView {
         let cfg = WKWebViewConfiguration()
         cfg.defaultWebpagePreferences.allowsContentJavaScript = false
         let wv = WKWebView(frame: .zero, configuration: cfg)
+        wv.navigationDelegate = context.coordinator
         wv.setValue(false, forKey: "drawsBackground")
         return wv
     }
 
     func updateNSView(_ webView: WKWebView, context: Context) {
         webView.loadHTMLString(html, baseURL: nil)
+    }
+
+    final class Coordinator: NSObject, WKNavigationDelegate {
+        func webView(
+            _ webView: WKWebView,
+            decidePolicyFor navigationAction: WKNavigationAction,
+            decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+        ) {
+            if navigationAction.navigationType == .other,
+               let url = navigationAction.request.url,
+               url.scheme?.lowercased() == "about" {
+                decisionHandler(.allow)
+                return
+            }
+            if navigationAction.navigationType == .linkActivated,
+               let url = navigationAction.request.url,
+               let scheme = url.scheme?.lowercased(),
+               ["https", "http", "mailto"].contains(scheme) {
+                NSWorkspace.shared.open(url)
+                decisionHandler(.cancel)
+                return
+            }
+            decisionHandler(.cancel)
+        }
     }
 }

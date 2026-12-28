@@ -6,13 +6,13 @@
 - 지원 및 설치 가이드: https://smolkapps.com/marklook/ko/support/
 - 개인정보 처리방침: https://smolkapps.com/marklook/ko/privacy/
 - 소스 코드 (MIT): https://github.com/smolkapps/marklook
-- 최신 릴리스: https://github.com/smolkapps/marklook/releases/tag/v1.1.0
-- 직접 다운로드 (공증된 유니버설 DMG): https://github.com/smolkapps/marklook/releases/download/v1.1.0/MarkLook-1.1.0.dmg
-- SHA-256 (v1.1.0 DMG, 3,569,861 bytes / 3.4 MiB): `0ac121e96cdc3da7b284e7f9af9f53503b44aad9ef231d516527639c892f35f6`
+- 최신 릴리스: https://github.com/smolkapps/marklook/releases/tag/v1.1.1
+- 직접 다운로드 (공증된 유니버설 DMG): https://github.com/smolkapps/marklook/releases/download/v1.1.1/MarkLook-1.1.1.dmg
+- SHA-256 (v1.1.1 DMG, 3,688,853 bytes / 3.5 MiB): `c73cdb10a017dfd07124c011a15bffdacf191c7609b821a4999ef2d227571b4e`
 - Homebrew Cask: `brew install --cask smolkapps/tap/marklook`
 - 버전 정책 JSON: https://smolkapps.com/api/versions/marklook.json
 
-## 주요 정보 (v1.1.0)
+## 주요 정보 (v1.1.1)
 - 플랫폼: macOS 14.0 Sonoma 이상 (유니버설 `arm64` Apple Silicon + `x86_64` Intel).
 - 가격 및 라이선스: 무료, 오픈 소스 (MIT 라이선스). 선택적 후원: https://ko-fi.com/msmolkin.
 - 배포 및 신뢰성: Apple Developer ID 서명 (`4R42A425CK`), 이중 공증 (`.app` 및 `.dmg`), App Sandbox 준수.
@@ -22,8 +22,8 @@
 - 테마: 라이트/다크 모드를 자동 지원하는 Zero-JS 테마 3종 (System / GitHub, Warm Paper, High Contrast).
 - 보안 및 오프라인 개인정보 보호: 빠른 보기 미리보기 및 썸네일 확장 프로그램은 네트워크 요청을 전혀 수행하지 않습니다. 원시 HTML은 허용 목록 새니타이저로 필터링되며 엄격한 Content-Security-Policy (`default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none';`) 아래에서 렌더링됩니다.
 - 재현 가능한 벤치마크 (Apple M5 Max, macOS 27.0, `./scripts/benchmark.sh`, 10회 실행 + 1회 워밍업, 서명된 유니버설 `marklook-cli`):
-  - 짧은 메모 (34 B): 중앙값 2.3 ms (최소 2.1 ms)
-  - 기능 프로브 (918 B): 중앙값 2.5 ms (최소 2.4 ms)
-  - 대형 명세서 (67,889 B, 코드 블록 400개): 중앙값 3.0 ms (최소 2.7 ms, 21.9 MiB/s)
-  - 초대형 명세서 (123,503 B, 코드 블록 800개): 중앙값 3.3 ms (최소 3.2 ms, 36.0 MiB/s)
-  - 서명된 유니버설 앱 번들: 디스크 9.9 MiB (3.4 MiB / 3,569,861바이트 DMG); 미리보기 확장: 3.71 MiB; Finder 썸네일 확장: 632 KB; 유니버설 CLI: 1.49 MiB (1,565,552바이트).
+  - 짧은 메모 (34 B): 중앙값 2.5 ms (최소 2.2 ms)
+  - 기능 프로브 (918 B): 중앙값 2.0 ms (최소 2.0 ms)
+  - 대형 명세서 (67,889 B, 코드 블록 400개): 중앙값 3.0 ms (최소 2.9 ms, 21.7 MiB/s)
+  - 초대형 명세서 (123,503 B, 코드 블록 800개): 중앙값 3.5 ms (최소 3.3 ms, 34.0 MiB/s)
+  - 서명된 유니버설 앱 번들: 디스크 10.2 MiB (3.5 MiB / 3,688,853바이트 DMG); 미리보기 확장: 3.82 MiB; Finder 썸네일 확장: 632 KB; 유니버설 CLI: 1.56 MiB (1,631,344바이트).

@@ -20,9 +20,18 @@ public enum MarkLookVersionEvaluation: Equatable {
 }
 
 public enum MarkLookVersionChecker {
-    public static let currentVersion = "1.1.0"
+    public static let expectedAppId = "marklook"
+    public static var currentVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.1"
+    }
     public static let defaultPolicyURL = URL(string: "https://smolkapps.com/api/versions/marklook.json")!
     public static let defaultDownloadURL = URL(string: "https://github.com/smolkapps/marklook/releases/latest")!
+    private static let allowedDownloadHosts: Set<String> = [
+        "smolkapps.com",
+        "www.smolkapps.com",
+        "github.com",
+        "apps.apple.com",
+    ]
 
     private static let promptedKey = "updateCheckPrompted"
     private static let autoCheckKey = "autoCheckUpdates"
@@ -42,6 +51,17 @@ public enum MarkLookVersionChecker {
             d.set(newValue, forKey: autoCheckKey)
             d.set(true, forKey: promptedKey)
         }
+    }
+
+    public static func validatedDownloadURL(_ raw: String?) -> URL {
+        guard let raw = raw?.trimmingCharacters(in: .whitespacesAndNewlines),
+              let url = URL(string: raw),
+              url.scheme?.lowercased() == "https",
+              let host = url.host?.lowercased(),
+              allowedDownloadHosts.contains(host) else {
+            return defaultDownloadURL
+        }
+        return url
     }
 
     public static func compareSemVer(_ lhs: String, _ rhs: String) -> Int {
@@ -76,12 +96,19 @@ public enum MarkLookVersionChecker {
         return nil
     }
 
+    /// Evaluates a decoded policy. Returns `nil` if `app_id` explicitly belongs to a different app.
     public static func evaluate(
         policy: MarkLookVersionPolicy,
         installedVersion: String = currentVersion,
         preferredLocale: String? = nil
-    ) -> MarkLookVersionEvaluation {
-        let targetURL = policy.store_url_fallback.flatMap(URL.init(string:)) ?? defaultDownloadURL
+    ) -> MarkLookVersionEvaluation? {
+        if let appId = policy.app_id?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+           !appId.isEmpty,
+           appId != expectedAppId {
+            return nil
+        }
+
+        let targetURL = validatedDownloadURL(policy.store_url_fallback)
 
         if policy.maintenance_mode == true {
             let title = localizedOverride(policy: policy, key: "maintenance_title", preferredLocale: preferredLocale)
@@ -111,26 +138,28 @@ public enum MarkLookVersionChecker {
         return .allowed(softUpdateVersion: nil, downloadURL: targetURL)
     }
 
+    /// Fetches remote policy. Returns `nil` on transient network/HTTP/decode error or mismatched `app_id`
+    /// so cold offline launches stay fail-open without wiping an already-active blocked state.
     public static func checkRemote(
         url: URL = defaultPolicyURL,
         installedVersion: String = currentVersion
-    ) async -> MarkLookVersionEvaluation {
+    ) async -> MarkLookVersionEvaluation? {
         let cfg = URLSessionConfiguration.ephemeral
         cfg.timeoutIntervalForRequest = 3.0
         cfg.timeoutIntervalForResource = 3.0
         let session = URLSession(configuration: cfg)
+        defer { session.finishTasksAndInvalidate() }
         var req = URLRequest(url: url)
         req.timeoutInterval = 3.0
         do {
             let (data, resp) = try await session.data(for: req)
             if let http = resp as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-                return .allowed(softUpdateVersion: nil, downloadURL: defaultDownloadURL)
+                return nil
             }
             let decoded = try JSONDecoder().decode(MarkLookVersionPolicy.self, from: data)
             return evaluate(policy: decoded, installedVersion: installedVersion)
         } catch {
-            // Strict fail-open for local utilities
-            return .allowed(softUpdateVersion: nil, downloadURL: defaultDownloadURL)
+            return nil
         }
     }
 }

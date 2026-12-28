@@ -23,8 +23,12 @@
       try {
         await navigator.clipboard.writeText(text);
         btn.textContent = copiedLabel;
-        if (window.umami && btn.getAttribute('data-umami-event')) {
-          window.umami.track(btn.getAttribute('data-umami-event'));
+        const evt = btn.getAttribute('data-ml-track');
+        if (window.umami && typeof window.umami.track === 'function' && evt) {
+          const payload = {};
+          if (activeSource) payload.utm_source = activeSource;
+          if (activeCampaign) payload.utm_campaign = activeCampaign;
+          window.umami.track(evt, payload);
         }
         setTimeout(() => { btn.textContent = orig; }, 1800);
       } catch {}
@@ -63,7 +67,7 @@
     });
   });
 
-  // Preserve UTM campaign attribution for Umami click events
+  // Preserve UTM campaign attribution for Umami click events (using data-ml-track so Umami auto-tracking does not double-fire)
   const clean = (s) => (s || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
   const params = new URLSearchParams(window.location.search);
   const utm = {
@@ -79,11 +83,11 @@
   const activeSource = utm.source || (() => { try { return sessionStorage.getItem('ml_utm_source') || ''; } catch { return ''; } })();
   const activeCampaign = utm.campaign || (() => { try { return sessionStorage.getItem('ml_utm_campaign') || ''; } catch { return ''; } })();
 
-  document.querySelectorAll('[data-umami-event]').forEach((el) => {
+  document.querySelectorAll('[data-ml-track]').forEach((el) => {
     if (el.hasAttribute('data-copy-text')) return;
     el.addEventListener('click', () => {
       if (window.umami && typeof window.umami.track === 'function') {
-        const evt = el.getAttribute('data-umami-event');
+        const evt = el.getAttribute('data-ml-track');
         const payload = {};
         if (activeSource) payload.utm_source = activeSource;
         if (activeCampaign) payload.utm_campaign = activeCampaign;

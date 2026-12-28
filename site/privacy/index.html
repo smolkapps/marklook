@@ -20,7 +20,7 @@
   <meta property="og:title" content="Privacy Policy — MarkLook" />
   <meta property="og:description" content="MarkLook renders Markdown files completely offline inside sandboxed macOS Quick Look extensions with zero tracking." />
   <meta property="og:url" content="https://smolkapps.com/marklook/privacy/" />
-  <meta property="og:image" content="https://smolkapps.com/marklook/assets/og-marklook.png?v=110" />
+  <meta property="og:image" content="https://smolkapps.com/marklook/assets/og-marklook.png?v=111" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="MarkLook privacy statement" />
@@ -28,11 +28,11 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Privacy Policy — MarkLook" />
   <meta name="twitter:description" content="MarkLook renders Markdown files completely offline inside sandboxed macOS Quick Look extensions." />
-  <meta name="twitter:image" content="https://smolkapps.com/marklook/assets/og-marklook.png?v=110" />
+  <meta name="twitter:image" content="https://smolkapps.com/marklook/assets/og-marklook.png?v=111" />
   <meta name="twitter:image:alt" content="MarkLook privacy statement" />
 
-  <link rel="stylesheet" href="/marklook/assets/styles.css?v=110" />
-  <script defer src="/marklook/assets/app.js?v=110"></script>
+  <link rel="stylesheet" href="/marklook/assets/styles.css?v=111" />
+  <script defer src="/marklook/assets/app.js?v=111"></script>
   <script defer src="https://umami.smolkin.org/script.js" data-website-id="0ee0e19b-b29b-4c98-b3f6-a92a43b4ba5a" data-do-not-track="true" data-domains="smolkapps.com,www.smolkapps.com" data-exclude-hash="true"></script>
 </head>
 <body>
@@ -54,18 +54,19 @@
 
   <main id="main" class="wrap prose">
     <h1>Privacy Policy</h1>
-    <p>Effective date: December 27, 2026. MarkLook is published by Smolk Apps.</p>
+    <p>Effective date: December 28, 2026. MarkLook is published by Smolk Apps.</p>
 
-    <h2>1. Quick Look Extensions &amp; CLI (100% Offline)</h2>
-    <p><code>MarkLookPreview.appex</code>, <code>MarkLookThumbnail.appex</code>, and <code>marklook-cli</code> run exclusively on your Mac inside macOS App Sandbox with no network entitlements. Your Markdown documents, file paths, and rendered output are never transmitted, logged, or shared.</p>
-    <p>Every rendered HTML preview carries a strict <code>Content-Security-Policy</code> header blocking scripts and external network image loads so opening an untrusted Markdown file cannot trigger remote tracking pixels.</p>
+    <h2>1. Quick Look Extensions &amp; Bundled CLI (100% Offline)</h2>
+    <p><code>MarkLookPreview.appex</code> and <code>MarkLookThumbnail.appex</code> run exclusively on your Mac inside macOS App Sandbox with zero network entitlements. Your Markdown documents, file paths, and rendered output are never transmitted, logged, or shared.</p>
+    <p>The direct-download edition also includes a standalone command-line renderer (<code>marklook-cli</code>) signed with Hardened Runtime. It runs completely offline with zero network code and is not App Sandboxed so you can pass arbitrary local file paths from Terminal.</p>
+    <p>Every rendered HTML preview strips unsafe raw HTML tags, event handlers, and script URL schemes in Rust and carries a strict <code>Content-Security-Policy</code> header (<code>img-src data:</code>) that prevents Quick Look from executing scripts or loading remote images and tracking pixels.</p>
 
-    <h2>2. Host Application Preferences &amp; Version Check</h2>
+    <h2>2. Host Application Preferences &amp; Optional Version Check</h2>
     <p>Display preferences (theme, font size, frontmatter table, code line numbers, footer visibility) are stored locally in the macOS App Group container (<code>4R42A425CK.org.smolkin.marklook</code>) so Finder extensions read them locally.</p>
-    <p>When you open <code>MarkLook.app</code> directly, it performs a single read-only HTTPS GET request to <code>https://smolkapps.com/api/versions/marklook.json</code> to check whether an update notice exists. That request sends no user identifiers, telemetry, or document metadata.</p>
+    <p>On first launch of the direct-download edition of <code>MarkLook.app</code>, the app asks whether you want automatic update checks enabled (you can turn this on or off at any time in Preferences). Only when enabled does the host app perform a single read-only HTTPS GET request to <code>https://smolkapps.com/api/versions/marklook.json</code> to check whether an update notice exists; that request sends no user identifiers, telemetry, or document metadata. The Mac App Store edition omits update-check networking and requests no network entitlements at all.</p>
 
     <h2>3. This Website</h2>
-    <p><code>smolkapps.com/marklook/</code> uses self-hosted Umami analytics without cookies, honoring browser <code>Do Not Track</code> signals, solely to count aggregate page views and download clicks. Source code for MarkLook is publicly inspectable at <a href="https://github.com/smolkapps/marklook">github.com/smolkapps/marklook</a>.</p>
+    <p><code>smolkapps.com/marklook/</code> uses self-hosted cookie-free Umami analytics (honoring browser <code>Do Not Track</code> signals) and Cloudflare&rsquo;s edge Web Analytics beacon to measure aggregate page loads, download clicks, and site performance without cross-site tracking cookies. Source code for MarkLook is publicly inspectable at <a href="https://github.com/smolkapps/marklook">github.com/smolkapps/marklook</a>.</p>
 
     <h2>4. Contact</h2>
     <p>Questions about privacy or security can be opened on <a href="https://github.com/smolkapps/marklook/issues">GitHub Issues</a> or sent via <a href="https://smolkapps.com/">smolkapps.com</a>.</p>
@@ -73,7 +74,7 @@
 
   <footer class="site">
     <div class="wrap foot">
-      <span>Copyright &copy; 2026 Smolk Apps &middot; MIT License</span>
+      <span>Copyright &copy; 2025 Smolk Apps &middot; MIT License</span>
       <nav class="foot-links" aria-label="Footer navigation">
         <a href="/marklook/">Overview</a>
         <a href="/marklook/support/">Setup &amp; Support</a>

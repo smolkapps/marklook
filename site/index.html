@@ -20,7 +20,7 @@
   <meta property="og:title" content="MarkLook: Native Markdown Quick Look &amp; Finder Thumbnails for macOS" />
   <meta property="og:description" content="Press Space in Finder for instant offline Markdown previews and formatted Finder thumbnails. Obsidian wikilinks, callouts, native MathML, zero JavaScript." />
   <meta property="og:url" content="https://smolkapps.com/marklook/" />
-  <meta property="og:image" content="https://smolkapps.com/marklook/assets/og-marklook.png?v=110" />
+  <meta property="og:image" content="https://smolkapps.com/marklook/assets/og-marklook.png?v=111" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="MarkLook macOS Quick Look Markdown preview showing Obsidian tags, wikilinks, callout, and syntax-highlighted Rust code" />
@@ -28,11 +28,11 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="MarkLook: Native Markdown Quick Look &amp; Finder Thumbnails for macOS" />
   <meta name="twitter:description" content="Instant offline macOS Quick Look previews and Finder thumbnails for Markdown, Obsidian vaults, and LaTeX MathML. Free, MIT, notarized Universal DMG." />
-  <meta name="twitter:image" content="https://smolkapps.com/marklook/assets/og-marklook.png?v=110" />
+  <meta name="twitter:image" content="https://smolkapps.com/marklook/assets/og-marklook.png?v=111" />
   <meta name="twitter:image:alt" content="MarkLook macOS Quick Look Markdown preview showing Obsidian tags, wikilinks, callout, and syntax-highlighted Rust code" />
 
-  <link rel="stylesheet" href="/marklook/assets/styles.css?v=110" />
-  <script defer src="/marklook/assets/app.js?v=110"></script>
+  <link rel="stylesheet" href="/marklook/assets/styles.css?v=111" />
+  <script defer src="/marklook/assets/app.js?v=111"></script>
   <script defer src="https://umami.smolkin.org/script.js" data-website-id="0ee0e19b-b29b-4c98-b3f6-a92a43b4ba5a" data-do-not-track="true" data-domains="smolkapps.com,www.smolkapps.com" data-exclude-hash="true"></script>
   <script type="application/ld+json">
   {
@@ -46,15 +46,15 @@
         "applicationCategory": "DeveloperApplication",
         "license": "https://opensource.org/licenses/MIT",
         "url": "https://smolkapps.com/marklook/",
-        "downloadUrl": "https://github.com/smolkapps/marklook/releases/download/v1.1.0/MarkLook-1.1.0.dmg",
-        "softwareVersion": "1.1.0",
+        "downloadUrl": "https://github.com/smolkapps/marklook/releases/download/v1.1.1/MarkLook-1.1.1.dmg",
+        "softwareVersion": "1.1.1",
         "publisher": { "@type": "Organization", "name": "Smolk Apps", "url": "https://smolkapps.com/" },
         "offers": {
           "@type": "Offer",
           "price": "0",
           "priceCurrency": "USD",
           "availability": "https://schema.org/InStock",
-          "url": "https://github.com/smolkapps/marklook/releases/download/v1.1.0/MarkLook-1.1.0.dmg"
+          "url": "https://github.com/smolkapps/marklook/releases/download/v1.1.1/MarkLook-1.1.1.dmg"
         }
       },
       {
@@ -98,7 +98,7 @@
             "name": "How does MarkLook prevent XSS or tracking pixels inside untrusted Markdown files?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "MarkLook filters raw HTML through an allowlist sanitizer that strips script, style, iframe, object, embed, svg, math, form, meta, base, all on*= event handlers, and javascript:/vbscript:/data:text/html URLs, and embeds a strict Content-Security-Policy header blocking all scripts and external network loads."
+              "text": "MarkLook filters raw HTML through an allowlist sanitizer that strips script, style, iframe, object, embed, svg, math, form, meta, base, all on*= event handlers, and javascript:/vbscript:/unsafe data: URLs, and embeds a strict Content-Security-Policy (img-src data:, default-src 'none') blocking all scripts and external network/tracking-pixel loads."
             }
           }
         ]
@@ -134,21 +134,21 @@
         <p class="lede">Native macOS Quick Look Preview and Finder Thumbnail extensions built in Rust and Swift. Renders GitHub Flavored Markdown, Obsidian vaults, syntax-highlighted code, and native HTML5 MathML completely offline with zero JavaScript.</p>
 
         <div class="actions">
-          <a class="button primary" href="https://github.com/smolkapps/marklook/releases/download/v1.1.0/MarkLook-1.1.0.dmg" data-umami-event="marklook-download-dmg">Download Universal DMG (v1.1.0)</a>
-          <a class="button" href="https://github.com/smolkapps/marklook" data-umami-event="marklook-view-github">Source on GitHub</a>
+          <a class="button primary" href="https://github.com/smolkapps/marklook/releases/download/v1.1.1/MarkLook-1.1.1.dmg" data-ml-track="marklook-download-dmg">Download Universal DMG (v1.1.1)</a>
+          <a class="button" href="https://github.com/smolkapps/marklook" data-ml-track="marklook-view-github">Source on GitHub</a>
           <button class="button" type="button" data-share data-copied="Copied" data-shared-msg="Shared." data-copied-msg="Link copied to clipboard." hidden>Share</button>
         </div>
 
         <div class="brew-box">
           <code data-no-i18n>brew install --cask smolkapps/tap/marklook</code>
-          <button class="copy-btn" type="button" data-copy-text="brew install --cask smolkapps/tap/marklook" data-copied="Copied" data-umami-event="marklook-copy-brew">Copy</button>
+          <button class="copy-btn" type="button" data-copy-text="brew install --cask smolkapps/tap/marklook" data-copied="Copied" data-ml-track="marklook-copy-brew">Copy</button>
         </div>
 
         <p class="facts-line">
-          Free &amp; MIT licensed &middot; macOS 14.0+ Universal (Apple Silicon &amp; Intel) &middot; Apple Developer ID signed &amp; double-notarized &middot; App Sandbox clean &middot; 100% offline Quick Look &amp; Thumbnails. <a href="/marklook/support/#verify">Verify SHA-256 &amp; signature</a>.
+          Free &amp; MIT licensed &middot; macOS 14.0+ Universal (Apple Silicon &amp; Intel) &middot; Apple Developer ID signed &amp; double-notarized &middot; App Sandbox extensions &middot; 100% offline Quick Look &amp; Thumbnails. <a href="/marklook/support/#verify">Verify SHA-256 &amp; signature</a>.
         </p>
         <p class="facts-line" data-no-i18n id="release-checksum-line" dir="ltr">
-          v1.1.0 DMG: <code>MarkLook-1.1.0.dmg</code> (<span id="dmg-size">3.4 MiB &middot; 3,569,861 bytes</span>) &middot; SHA-256: <code id="dmg-sha256">0ac121e96cdc3da7b284e7f9af9f53503b44aad9ef231d516527639c892f35f6</code>
+          v1.1.1 DMG: <code>MarkLook-1.1.1.dmg</code> (<span id="dmg-size">3.5 MiB &middot; 3,688,853 bytes</span>) &middot; SHA-256: <code id="dmg-sha256">c73cdb10a017dfd07124c011a15bffdacf191c7609b821a4999ef2d227571b4e</code>
         </p>
         <p class="share-status" role="status" aria-live="polite" data-share-status></p>
       </div>
@@ -177,8 +177,8 @@
       <div class="media-grid">
         <div class="media-card">
           <figure>
-            <img src="/marklook/assets/screenshots/finder-thumbnails.png" alt="macOS Finder Icon View showing three formatted Markdown thumbnails rendered by MarkLookThumbnail.appex" width="1400" height="793" loading="lazy" />
-            <figcaption>Real CoreGraphics output from <code>MarkLookThumbnail.appex</code>: YAML frontmatter stripped for legibility, headings and callouts preserved, and theme tint synced with your preferences.</figcaption>
+            <img src="/marklook/assets/screenshots/finder-thumbnails.png?v=111" alt="Finder Icon View showcase displaying three real CoreGraphics Markdown thumbnails rendered by MarkLookThumbnail.appex in System Light and Warm Paper themes" width="1400" height="793" loading="lazy" />
+            <figcaption>Showcase frame compositing real CoreGraphics output from <code>MarkLookThumbnail.appex</code>: YAML frontmatter stripped for legibility, headings and callouts preserved, and theme tint synced with your preferences.</figcaption>
           </figure>
         </div>
         <div class="media-card">
@@ -208,7 +208,7 @@
         </div>
         <div class="feature-item">
           <h3>Allowlist HTML Sanitizer &amp; Strict CSP</h3>
-          <p>Drops <code>&lt;script&gt;</code>, <code>&lt;style&gt;</code>, <code>&lt;iframe&gt;</code>, <code>&lt;svg&gt;</code>, <code>on*=</code> handlers, and <code>javascript:</code> URLs, and locks every preview with a strict <code>Content-Security-Policy</code> that blocks scripts and remote tracking pixels.</p>
+          <p>Drops <code>&lt;script&gt;</code>, <code>&lt;style&gt;</code>, <code>&lt;iframe&gt;</code>, <code>&lt;svg&gt;</code>, <code>on*=</code> handlers, and unsafe URL schemes in Rust, while the embedded <code>Content-Security-Policy</code> (<code>default-src 'none'; img-src data:</code>) blocks scripts and remote tracking pixels.</p>
         </div>
         <div class="feature-item">
           <h3>Three Zero-JS Themes &amp; File Drop App</h3>
@@ -243,43 +243,43 @@
             <tr>
               <td>Small note</td>
               <td class="num">34 B</td>
-              <td class="num">2.3 ms</td>
-              <td class="num">2.1 ms</td>
+              <td class="num">2.5 ms</td>
+              <td class="num">2.2 ms</td>
               <td class="num">&mdash;</td>
             </tr>
             <tr>
               <td>Feature probe (frontmatter, callouts, MathML, code, table)</td>
               <td class="num">918 B</td>
-              <td class="num">2.5 ms</td>
               <td class="num">2.4 ms</td>
+              <td class="num">2.0 ms</td>
               <td class="num">&mdash;</td>
             </tr>
             <tr>
               <td>Large spec (400 code blocks)</td>
               <td class="num">67,889 B</td>
               <td class="num">3.0 ms</td>
-              <td class="num">2.7 ms</td>
-              <td class="num"><strong>21.9 MiB/s</strong></td>
+              <td class="num">2.9 ms</td>
+              <td class="num"><strong>21.7 MiB/s</strong></td>
             </tr>
             <tr>
               <td>Extra-large spec (800 code blocks)</td>
               <td class="num">123,503 B</td>
+              <td class="num">3.5 ms</td>
               <td class="num">3.3 ms</td>
-              <td class="num">3.2 ms</td>
-              <td class="num"><strong>36.0 MiB/s</strong></td>
+              <td class="num"><strong>34.0 MiB/s</strong></td>
             </tr>
             <tr>
               <td>Signed Universal app bundle (<code>arm64</code> + <code>x86_64</code>)</td>
               <td class="num">&mdash;</td>
-              <td class="num">9.9 MiB</td>
-              <td class="num">3.4 MiB DMG</td>
+              <td class="num">10.2 MiB</td>
+              <td class="num">3.5 MiB DMG</td>
               <td class="num">Zero JS</td>
             </tr>
             <tr>
               <td>Signed Universal CLI binary (<code>marklook-cli</code>)</td>
               <td class="num">&mdash;</td>
-              <td class="num">1.49 MiB</td>
-              <td class="num">1,565,552 B</td>
+              <td class="num">1.56 MiB</td>
+              <td class="num">1,631,344 B</td>
               <td class="num">Native Rust</td>
             </tr>
             <tr>
@@ -330,7 +330,7 @@
         </details>
         <details>
           <summary>Does MarkLook send my Markdown files or filenames over the network?</summary>
-          <p>No. Both Quick Look extensions (<code>MarkLookPreview.appex</code> and <code>MarkLookThumbnail.appex</code>) and <code>marklook-cli</code> run 100% offline with zero network requests. The optional host app only performs a plain HTTPS version check against <code>smolkapps.com/api/versions/marklook.json</code> with no user or file data. See the <a href="/marklook/privacy/">Privacy Policy</a>.</p>
+          <p>No. Both sandboxed Quick Look extensions (<code>MarkLookPreview.appex</code> and <code>MarkLookThumbnail.appex</code>) and the offline Hardened Runtime <code>marklook-cli</code> make zero network requests. In the direct-download host app, <code>MarkLook.app</code> asks on first launch before enabling optional read-only update checks against <code>smolkapps.com/api/versions/marklook.json</code>, with no user or file data. See the <a href="/marklook/privacy/">Privacy Policy</a>.</p>
         </details>
         <details>
           <summary>Does it work on both Apple Silicon and Intel Macs?</summary>
@@ -346,7 +346,7 @@
 
   <footer class="site">
     <div class="wrap foot">
-      <span>Copyright &copy; 2026 Smolk Apps &middot; MIT License</span>
+      <span>Copyright &copy; 2025 Smolk Apps &middot; MIT License</span>
       <nav class="foot-links" aria-label="Footer navigation">
         <a href="/marklook/support/">Setup &amp; Support</a>
         <a href="/marklook/privacy/">Privacy</a>
