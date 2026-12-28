@@ -6,13 +6,13 @@
 - מדריך התקנה ותמיכה: https://smolkapps.com/marklook/he/support/
 - פרטיות: https://smolkapps.com/marklook/he/privacy/
 - קוד מקור (MIT): https://github.com/smolkapps/marklook
-- מהדורה אחרונה: https://github.com/smolkapps/marklook/releases/tag/v1.1.4
-- הורדה ישירה (Universal DMG מאושר נוטריונית): https://github.com/smolkapps/marklook/releases/download/v1.1.4/MarkLook-1.1.4.dmg
-- SHA-256 (v1.1.4 DMG, 3,666,667 bytes / 3.5 MiB): `5bce1d3f280904dd7ce3818facd7b4d6d56e8b68d7a8edfb0b5ef7587744b712`
+- מהדורה אחרונה: https://github.com/smolkapps/marklook/releases/tag/v1.1.5
+- הורדה ישירה (Universal DMG מאושר נוטריונית): https://github.com/smolkapps/marklook/releases/download/v1.1.5/MarkLook-1.1.5.dmg
+- SHA-256 (v1.1.5 DMG, 3,666,808 bytes / 3.5 MiB): `e4113d5ec057d51b0ada7ce4f2dc9edf43ad48c7128cc299cbe8e05b2693ea24`
 - Homebrew Cask: `brew install --cask smolkapps/tap/marklook`
 - JSON מדיניות גרסאות: https://smolkapps.com/api/versions/marklook.json
 
-## עובדות מפתח (v1.1.4)
+## עובדות מפתח (v1.1.5)
 - פלטפורמה: macOS 14.0 Sonoma ואילך (Universal `arm64` Apple Silicon + `x86_64` Intel).
 - מחיר ורישיון: חינמי, קוד פתוח (רישיון MIT). תמיכה וולונטרית בכתובת https://ko-fi.com/msmolkin.
 - הפצה ואמון: חתום ב-Apple Developer ID (`4R42A425CK`), נוטריזציה כפולה (`.app` ו-`.dmg`), האפליקציה המארחת והרחבות Quick Look ב-App Sandbox, וכלי CLI עצמאי לא מקוון (`marklook-cli`) עם Hardened Runtime (ללא App Sandbox).
@@ -22,8 +22,8 @@
 - ערכות נושא: שלוש ערכות נושא ללא JS (מערכת / GitHub, נייר חם, ניגודיות גבוהה) עם מצב בהיר וכהה אוטומטי.
 - אבטחה ופרטיות אופליין: הרחבות התצוגה המהירה והתמונות הממוזערות אינן מבצעות בקשות רשת כלל. HTML גולמי מסונן דרך מנקה מבוסס רשימת היתר ומרונדר תחת Content-Security-Policy מחמיר (`default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none';`).
 - מדידות ביצועים ניתנות לשחזור (Apple M5 Max, macOS 27.0, `./scripts/benchmark.sh`, 10 הרצות + 1 חימום, `marklook-cli` אוניברסלי חתום):
-  - פתק קצר (34 B): חציון 2.2 ms (מינימום 2.0 ms)
-  - בדיקת יכולות (918 B): חציון 2.2 ms (מינימום 2.1 ms)
-  - מפרט גדול (67,889 B, 400 בלוקי קוד): חציון 2.8 ms (מינימום 2.7 ms, 22.8 MiB/s)
-  - מפרט גדול מאוד (123,503 B, 800 בלוקי קוד): חציון 3.5 ms (מינימום 3.3 ms, 33.8 MiB/s)
-  - חבילת אפליקציה אוניברסלית חתומה: 10.4 MiB בדיסק (DMG בגודל 3.5 MiB / 3,666,667 בתים); הרחבת תצוגה מהירה: 3.85 MiB; הרחבת תמונות ממוזערות ב-Finder: 672 KB; CLI אוניברסלי: 1.56 MiB (1,631,344 בתים).
+  - פתק קצר (34 B): חציון 2.4 ms (מינימום 2.2 ms)
+  - בדיקת יכולות (918 B): חציון 2.6 ms (מינימום 2.2 ms)
+  - מפרט גדול (67,889 B, 400 בלוקי קוד): חציון 3.0 ms (מינימום 2.7 ms, 21.9 MiB/s)
+  - מפרט גדול מאוד (123,503 B, 800 בלוקי קוד): חציון 3.6 ms (מינימום 3.2 ms, 32.8 MiB/s)
+  - חבילת אפליקציה אוניברסלית חתומה: 10.4 MiB בדיסק (DMG בגודל 3.5 MiB / 3,666,808 בתים); הרחבת תצוגה מהירה: 3.85 MiB; הרחבת תמונות ממוזערות ב-Finder: 672 KB; CLI אוניברסלי: 1.56 MiB (1,631,344 בתים).

@@ -36,8 +36,10 @@ public struct SafeFileReadResult: Equatable {
 public enum SafeFileReader {
     /// Opens a local file with `O_RDONLY | O_NONBLOCK | O_CLOEXEC`, validates on the opened
     /// descriptor via `fstat` that the target is a regular file (`S_IFREG`, rejecting directories,
-    /// FIFOs/named pipes, sockets, and devices without blocking), and reads at most `maxBytes`
-    /// from that exact descriptor (zero path-to-open TOCTOU).
+    /// FIFOs/named pipes, sockets, and devices without blocking), and reads up to `maxBytes + 1`
+    /// bytes from that exact descriptor (zero path-to-open TOCTOU). The extra sentinel byte
+    /// deterministically detects truncation/oversize; the returned payload never exceeds `maxBytes`
+    /// (trimmed back to a valid UTF-8 code-point boundary when `truncateIfLarger == true`).
     ///
     /// Symlink policy: symlinks are followed only when they resolve to a regular file; the
     /// regular-file validation and byte cap apply directly to the opened target descriptor.

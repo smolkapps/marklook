@@ -6,13 +6,13 @@
 - Настройка и поддержка: https://smolkapps.com/marklook/ru/support/
 - Конфиденциальность: https://smolkapps.com/marklook/ru/privacy/
 - Исходный код (MIT): https://github.com/smolkapps/marklook
-- Последний релиз: https://github.com/smolkapps/marklook/releases/tag/v1.1.4
-- Прямая загрузка (нотаризованный Universal DMG): https://github.com/smolkapps/marklook/releases/download/v1.1.4/MarkLook-1.1.4.dmg
-- SHA-256 (v1.1.4 DMG, 3,666,667 bytes / 3.5 MiB): `5bce1d3f280904dd7ce3818facd7b4d6d56e8b68d7a8edfb0b5ef7587744b712`
+- Последний релиз: https://github.com/smolkapps/marklook/releases/tag/v1.1.5
+- Прямая загрузка (нотаризованный Universal DMG): https://github.com/smolkapps/marklook/releases/download/v1.1.5/MarkLook-1.1.5.dmg
+- SHA-256 (v1.1.5 DMG, 3,666,808 bytes / 3.5 MiB): `e4113d5ec057d51b0ada7ce4f2dc9edf43ad48c7128cc299cbe8e05b2693ea24`
 - Homebrew Cask: `brew install --cask smolkapps/tap/marklook`
 - JSON политики версий: https://smolkapps.com/api/versions/marklook.json
 
-## Ключевые факты (v1.1.4)
+## Ключевые факты (v1.1.5)
 - Платформа: macOS 14.0 Sonoma или новее (Universal: `arm64` Apple Silicon + `x86_64` Intel).
 - Цена и лицензия: Бесплатно, открытый исходный код (лицензия MIT). Добровольная поддержка: https://ko-fi.com/msmolkin.
 - Распространение и доверие: Подпись Apple Developer ID (`4R42A425CK`), двойная нотаризация (`.app` и `.dmg`), хост-приложение и расширения Quick Look в App Sandbox, а автономная офлайн-утилита CLI (`marklook-cli`) подписана с Hardened Runtime (без App Sandbox).
@@ -22,8 +22,8 @@
 - Темы: Три темы без JS (System / GitHub, Warm Paper, High Contrast) с автоматическим светлым и тёмным режимом.
 - Безопасность и офлайн-приватность: Расширения Быстрого просмотра и миниатюр не выполняют никаких сетевых запросов. Сырой HTML фильтруется allowlist-санитайзером и рендерится под строгой политикой Content-Security-Policy (`default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none';`).
 - Воспроизводимые замеры (Apple M5 Max, macOS 27.0, `./scripts/benchmark.sh`, 10 прогонов + 1 прогрев, подписанный универсальный `marklook-cli`):
-  - Короткая заметка (34 B): медиана 2.2 ms (мин. 2.0 ms)
-  - Тест функций (918 B): медиана 2.2 ms (мин. 2.1 ms)
-  - Крупная спецификация (67,889 B, 400 блоков кода): медиана 2.8 ms (мин. 2.7 ms, 22.8 MiB/s)
-  - Очень крупная спецификация (123,503 B, 800 блоков кода): медиана 3.5 ms (мин. 3.3 ms, 33.8 MiB/s)
-  - Подписанный универсальный пакет: 10.4 MiB на диске (DMG 3.5 MiB / 3,666,667 байт); расширение просмотра: 3.85 MiB; расширение миниатюр Finder: 672 KB; универсальный CLI: 1.56 MiB (1,631,344 байта).
+  - Короткая заметка (34 B): медиана 2.4 ms (мин. 2.2 ms)
+  - Тест функций (918 B): медиана 2.6 ms (мин. 2.2 ms)
+  - Крупная спецификация (67,889 B, 400 блоков кода): медиана 3.0 ms (мин. 2.7 ms, 21.9 MiB/s)
+  - Очень крупная спецификация (123,503 B, 800 блоков кода): медиана 3.6 ms (мин. 3.2 ms, 32.8 MiB/s)
+  - Подписанный универсальный пакет: 10.4 MiB на диске (DMG 3.5 MiB / 3,666,808 байт); расширение просмотра: 3.85 MiB; расширение миниатюр Finder: 672 KB; универсальный CLI: 1.56 MiB (1,631,344 байта).

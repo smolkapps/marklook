@@ -6,13 +6,13 @@
 - Guía de instalación y soporte: https://smolkapps.com/marklook/es/support/
 - Privacidad: https://smolkapps.com/marklook/es/privacy/
 - Código fuente (MIT): https://github.com/smolkapps/marklook
-- Última versión: https://github.com/smolkapps/marklook/releases/tag/v1.1.4
-- Descarga directa (DMG Universal notarizado): https://github.com/smolkapps/marklook/releases/download/v1.1.4/MarkLook-1.1.4.dmg
-- SHA-256 (v1.1.4 DMG, 3,666,667 bytes / 3.5 MiB): `5bce1d3f280904dd7ce3818facd7b4d6d56e8b68d7a8edfb0b5ef7587744b712`
+- Última versión: https://github.com/smolkapps/marklook/releases/tag/v1.1.5
+- Descarga directa (DMG Universal notarizado): https://github.com/smolkapps/marklook/releases/download/v1.1.5/MarkLook-1.1.5.dmg
+- SHA-256 (v1.1.5 DMG, 3,666,808 bytes / 3.5 MiB): `e4113d5ec057d51b0ada7ce4f2dc9edf43ad48c7128cc299cbe8e05b2693ea24`
 - Homebrew Cask: `brew install --cask smolkapps/tap/marklook`
 - JSON de política de versiones: https://smolkapps.com/api/versions/marklook.json
 
-## Datos clave (v1.1.4)
+## Datos clave (v1.1.5)
 - Plataforma: macOS 14.0 Sonoma o posterior (Universal `arm64` Apple Silicon + `x86_64` Intel).
 - Precio y licencia: Gratis y de código abierto (Licencia MIT). Apoyo opcional en https://ko-fi.com/msmolkin.
 - Distribución y confianza: Firmado con Apple Developer ID (`4R42A425CK`), doble notarización (`.app` y `.dmg`), aplicación principal y extensiones Quick Look en App Sandbox, y CLI independiente sin conexión (`marklook-cli`) con Hardened Runtime (sin App Sandbox).
@@ -22,8 +22,8 @@
 - Temas: Tres temas sin JS (Sistema / GitHub, Papel cálido, Alto contraste) con modo Claro y Oscuro automático.
 - Seguridad y privacidad sin conexión: Las extensiones de Vista rápida y miniaturas no realizan ninguna solicitud de red. El HTML sin procesar se filtra mediante un sanitizador por lista de permitidos y se renderiza bajo una Content-Security-Policy estricta (`default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none';`).
 - Pruebas de rendimiento reproducibles (Apple M5 Max, macOS 27.0, `./scripts/benchmark.sh`, 10 ejecuciones + 1 calentamiento, `marklook-cli` universal firmado):
-  - Nota breve (34 B): mediana 2.2 ms (mín. 2.0 ms)
-  - Prueba de funciones (918 B): mediana 2.2 ms (mín. 2.1 ms)
-  - Especificación grande (67,889 B, 400 bloques de código): mediana 2.8 ms (mín. 2.7 ms, 22.8 MiB/s)
-  - Especificación extragrande (123,503 B, 800 bloques de código): mediana 3.5 ms (mín. 3.3 ms, 33.8 MiB/s)
-  - Paquete universal firmado: 10.4 MiB en disco (DMG de 3.5 MiB / 3,666,667 bytes); extensión de Vista rápida: 3.85 MiB; extensión de miniaturas de Finder: 672 KB; CLI universal: 1.56 MiB (1,631,344 bytes).
+  - Nota breve (34 B): mediana 2.4 ms (mín. 2.2 ms)
+  - Prueba de funciones (918 B): mediana 2.6 ms (mín. 2.2 ms)
+  - Especificación grande (67,889 B, 400 bloques de código): mediana 3.0 ms (mín. 2.7 ms, 21.9 MiB/s)
+  - Especificación extragrande (123,503 B, 800 bloques de código): mediana 3.6 ms (mín. 3.2 ms, 32.8 MiB/s)
+  - Paquete universal firmado: 10.4 MiB en disco (DMG de 3.5 MiB / 3,666,808 bytes); extensión de Vista rápida: 3.85 MiB; extensión de miniaturas de Finder: 672 KB; CLI universal: 1.56 MiB (1,631,344 bytes).

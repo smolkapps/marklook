@@ -36,7 +36,7 @@ public enum MarkLookVersionEvaluation: Equatable {
 public enum MarkLookVersionChecker {
     public static let expectedAppId = "marklook"
     public static var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.4"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.5"
     }
     public static let defaultPolicyURL = URL(string: "https://smolkapps.com/api/versions/marklook.json")!
     public static let defaultDownloadURL = URL(string: "https://github.com/smolkapps/marklook/releases/latest")!
@@ -67,35 +67,126 @@ public enum MarkLookVersionChecker {
         }
     }
 
+    private static func isValidAppleStoreSlug(_ segment: String) -> Bool {
+        !segment.isEmpty && segment.utf8.allSatisfy { b in
+            (b >= 97 && b <= 122) || (b >= 48 && b <= 57) || b == 45
+        }
+    }
+
+    private static func isValidCountryCode(_ segment: String) -> Bool {
+        segment.utf8.count == 2 && segment.utf8.allSatisfy { b in
+            b >= 97 && b <= 122
+        }
+    }
+
+    private static func isAllowedAppleStorePath(_ lowerPath: String) -> Bool {
+        let segs = lowerPath.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
+        switch segs.count {
+        case 2:
+            return segs[0] == "app" && segs[1] == "id6852961598"
+        case 3:
+            if segs[0] == "app" {
+                return isValidAppleStoreSlug(segs[1]) && segs[2] == "id6852961598"
+            }
+            return isValidCountryCode(segs[0]) && segs[1] == "app" && segs[2] == "id6852961598"
+        case 4:
+            return isValidCountryCode(segs[0])
+                && segs[1] == "app"
+                && isValidAppleStoreSlug(segs[2])
+                && segs[3] == "id6852961598"
+        default:
+            return false
+        }
+    }
+
+    private static func hasUnsafePathSyntax(percentEncodedPath: String, decodedPath: String) -> Bool {
+        let lowerRaw = percentEncodedPath.lowercased()
+        if lowerRaw.contains("\\")
+            || lowerRaw.contains("//")
+            || lowerRaw.contains("%2e")
+            || lowerRaw.contains("%2f")
+            || lowerRaw.contains("%5c")
+            || lowerRaw.contains("%00") {
+            return true
+        }
+        if decodedPath.contains("\\") || decodedPath.contains("//") || decodedPath.contains("\0") {
+            return true
+        }
+        for seg in percentEncodedPath.split(separator: "/", omittingEmptySubsequences: false) {
+            if seg == "." || seg == ".." {
+                return true
+            }
+        }
+        for seg in decodedPath.split(separator: "/", omittingEmptySubsequences: false) {
+            if seg == "." || seg == ".." {
+                return true
+            }
+            if let once = String(seg).removingPercentEncoding {
+                if once == "." || once == ".." || once.contains("/") || once.contains("\\") {
+                    return true
+                }
+                if let twice = once.removingPercentEncoding,
+                   twice == "." || twice == ".." || twice.contains("/") || twice.contains("\\") {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
     public static func validatedDownloadURL(_ raw: String?) -> URL {
         guard let raw = raw?.trimmingCharacters(in: .whitespacesAndNewlines),
               !raw.isEmpty,
-              let url = URL(string: raw),
-              url.scheme?.lowercased() == "https",
-              url.user == nil,
-              url.password == nil,
-              let host = url.host?.lowercased(),
-              allowedDownloadHosts.contains(host) else {
+              let components = URLComponents(string: raw),
+              components.scheme?.lowercased() == "https",
+              components.user == nil,
+              components.password == nil,
+              components.port == nil,
+              let host = components.host?.lowercased(),
+              allowedDownloadHosts.contains(host),
+              let url = components.url else {
             return defaultDownloadURL
         }
-        let path = url.path
+
+        let rawPath = components.percentEncodedPath
+        let decodedPath = components.path
+        if hasUnsafePathSyntax(percentEncodedPath: rawPath, decodedPath: decodedPath) {
+            return defaultDownloadURL
+        }
+
+        let standardized = url.standardized
+        guard let canon = URLComponents(url: standardized, resolvingAgainstBaseURL: false),
+              canon.scheme?.lowercased() == "https",
+              canon.user == nil,
+              canon.password == nil,
+              canon.port == nil,
+              canon.host?.lowercased() == host,
+              canon.path == decodedPath,
+              !hasUnsafePathSyntax(percentEncodedPath: canon.percentEncodedPath, decodedPath: canon.path) else {
+            return defaultDownloadURL
+        }
+
+        let lowerPath = canon.path.lowercased()
         if host == "github.com" {
-            let lowerPath = path.lowercased()
             guard lowerPath == "/smolkapps/marklook" || lowerPath.hasPrefix("/smolkapps/marklook/") else {
                 return defaultDownloadURL
             }
         } else if host == "smolkapps.com" || host == "www.smolkapps.com" {
-            let lowerPath = path.lowercased()
-            guard lowerPath.isEmpty
-                || lowerPath == "/"
-                || lowerPath == "/marklook"
+            guard lowerPath == "/marklook"
                 || lowerPath.hasPrefix("/marklook/")
                 || lowerPath == "/apps/marklook"
                 || lowerPath.hasPrefix("/apps/marklook/") else {
                 return defaultDownloadURL
             }
+        } else if host == "apps.apple.com" {
+            guard isAllowedAppleStorePath(lowerPath) else {
+                return defaultDownloadURL
+            }
+        } else {
+            return defaultDownloadURL
         }
-        return url
+
+        return standardized
     }
 
     public static func compareSemVer(_ lhs: String, _ rhs: String) -> Int {
